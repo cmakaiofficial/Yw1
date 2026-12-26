@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>YELLOW WORLD</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#d8d0b4;font:14px/1.45 "Courier New",monospace;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.layer{position:fixed;inset:0;pointer-events:none}
+.hide{display:none!important}
+button{font:bold 13px "Courier New",monospace;color:#e8dfc0;background:rgba(18,18,12,.82);border:1px solid #7d6f33;border-radius:3px;padding:9px 12px;pointer-events:auto;cursor:pointer;letter-spacing:1px}
+button:active,button.on{background:#b99a1e;color:#111}
+button.bad{border-color:#a33}
+#top{position:absolute;left:10px;top:8px;max-width:56%;text-shadow:1px 1px 0 #000}
+#mt{color:#e6c229;font-weight:bold;letter-spacing:3px}
+#obj{font-size:13px}
+#stat{position:absolute;right:10px;top:8px;text-align:right;text-shadow:1px 1px 0 #000}
+#sys{position:absolute;right:10px;top:50px;display:flex;gap:6px}
+#alert{position:absolute;left:50%;top:18%;transform:translateX(-50%);color:#ff5a3c;border:1px solid #a33;background:rgba(40,0,0,.75);padding:5px 14px;letter-spacing:2px;text-align:center;max-width:90%}
+#note{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#15150f;border:1px solid #e6c229;padding:7px 14px;max-width:80%}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#e6c229aa}
+#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);white-space:nowrap;text-shadow:1px 1px 0 #000;color:#ffe77a}
+#mark{position:absolute;color:#e6c229;text-shadow:1px 1px 0 #000;transform:translate(-50%,-50%);text-align:center;font-size:12px}
+#joy{position:absolute;left:24px;bottom:22px;width:120px;height:120px;border-radius:50%;border:2px solid #e6c22966;background:#0004}
+#knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#e6c22988}
+#act{position:absolute;right:14px;bottom:18px;display:flex;gap:10px;align-items:flex-end}
+#bUse{width:78px;height:78px;border-radius:50%}
+#bRun{width:64px;height:64px;border-radius:50%}
+#veh{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:calc(100% - 340px);min-width:240px}
+#veh button{padding:7px 8px;font-size:11px}
+#vinfo{width:100%;text-align:center;text-shadow:1px 1px 0 #000;color:#ffe77a}
+#dlg{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(680px,94%);background:rgba(10,10,7,.93);border:1px solid #7d6f33;border-left:4px solid #e6c229;padding:10px 14px;pointer-events:auto;max-height:70%;overflow:auto}
+#who{color:#e6c229;font-weight:bold}
+#opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#insp{position:absolute;right:8px;top:92px;bottom:8px;width:min(330px,48%);background:rgba(10,10,7,.92);border:1px solid #7d6f33;padding:8px;pointer-events:auto;display:flex;flex-direction:column;gap:6px}
+#clues{flex:1;overflow:auto;font-size:12px}
+#clues p{margin-bottom:5px;border-bottom:1px dotted #554c28}
+.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:1;padding:8px 4px;font-size:11px}
+#tkt{display:block;margin:3px auto;border:3px solid #222;image-rendering:pixelated}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:18px;text-align:center;background:rgba(8,7,3,.86);overflow:auto;z-index:5}
+.screen h1{font-size:clamp(30px,9vw,70px);color:#d9b52a;letter-spacing:10px;text-shadow:3px 3px 0 #3a2c00;line-height:1.1}
+.screen button{min-width:200px}
+.panel{width:min(520px,100%);text-align:left;display:flex;flex-direction:column;gap:8px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#phone{background:rgba(0,0,0,.6)}
+#phonebox{width:min(360px,96%);max-height:96%;overflow:auto;background:#10120e;border:3px solid #333;border-radius:18px;padding:14px;text-align:left}
+.msg{background:#1d2018;border-left:3px solid #e6c229;padding:7px;margin:7px 0}
+#fade{background:#000;opacity:0;transition:opacity .9s;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;white-space:pre-line;font-size:16px;z-index:4}
+#rec{position:fixed;left:50%;top:6px;transform:translateX(-50%);color:#ff4030;z-index:9;pointer-events:none}
+#rot{position:fixed;bottom:2px;width:100%;text-align:center;color:#e6c229;font-size:11px;pointer-events:none;z-index:8;display:none}
+@media (orientation:portrait){#rot{display:block}#insp{left:8px;width:auto;top:48%}#veh{width:96%;bottom:154px}#dlg{bottom:150px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" class="layer hide">
+ <div id="top"><div id="mt"></div><div id="obj"></div></div>
+ <div id="stat"></div>
+ <div id="sys"><button id="bPhone">PHONE</button><button id="bPause">II</button></div>
+ <div id="dot"></div><div id="prompt"></div><div id="mark" class="hide"></div>
+ <div id="alert" class="hide"></div><div id="note" class="hide"></div>
+ <div id="joy"><div id="knob"></div></div>
+ <div id="act"><button id="bRun">RUN</button><button id="bUse">USE</button></div>
+ <div id="veh" class="hide"><div id="vinfo"></div></div>
+ <div id="dlg" class="hide"><div id="who"></div><div id="line"></div><div id="opts"></div></div>
+ <div id="insp" class="hide"></div>
+</div>
+<div id="fade" class="layer"></div>
+<div id="phone" class="screen hide"><div id="phonebox"></div></div>
+<div id="menu" class="screen"></div>
+<div id="rec" class="hide">● REC</div>
+<div id="rot">Rotate your phone to landscape for the best view</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const show=(id,on)=>$(id).classList.toggle('hide',!on);
+
+/* ---------- storage and settings ---------- */
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CFG=Object.assign({q:'medium',vol:.7,mute:false,sens:1,shadows:true,bloom:true,grain:true,warp:true},store.get('yw_cfg'));
+
+/* ---------- audio (all generated) ---------- */
+const AU={ctx:null,
+ init(){if(this.ctx){this.ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();
+  this.out=c.createGain();this.out.connect(c.destination);if(c.createMediaStreamDestination){this.dest=c.createMediaStreamDestination();this.out.connect(this.dest)}
+  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.buf=b;
+  this.wind=this.loop('bandpass',320,.8);this.stat=this.loop('highpass',2500,.5);
+  this.eng=this.osc('sawtooth',48,180);this.drone=this.osc('sine',38,400);this.drone2=this.osc('triangle',57.3,300);this.hum=this.osc('sine',220,900);this.vol()},
+ loop(type,f,q){const c=this.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=this.buf;s.loop=true;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(this.out);s.start();return{g,f:fl}},
+ osc(type,f,lp){const c=this.ctx,o=c.createOscillator(),fl=c.createBiquadFilter(),g=c.createGain();o.type=type;o.frequency.value=f;fl.frequency.value=lp;g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(this.out);o.start();return{g,o}},
+ vol(){if(this.ctx)this.out.gain.value=CFG.mute?0:CFG.vol},
+ set(n,v){if(this.ctx)this[n].g.gain.setTargetAtTime(v,this.ctx.currentTime,.3)},
+ tone(f,dur,type='square',v=.12,to,delay=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+.05)},
+ noise(dur,f,v=.2,type='lowpass',delay=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+delay,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=this.buf;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(this.out);s.start(t,Math.random());s.stop(t+dur+.05)},
+ step(){this.noise(.09,500,.18)},
+ door(){this.noise(.7,1800,.18,'bandpass');this.noise(.18,200,.5,'lowpass',.6)},
+ beep(ok=true){this.tone(ok?1250:220,ok?.09:.35);if(ok)this.tone(1650,.09,'square',.1,null,.1)},
+ click(){this.tone(700,.04,'square',.07)},
+ knock(){for(let i=0;i<3;i++){this.noise(.16,240,.9,'lowpass',i*.38);this.tone(75,.18,'sine',.3,40,i*.38)}},
+ alarm(){for(let i=0;i<4;i++)this.tone(640,.3,'sawtooth',.1,330,i*.36)},
+ growl(v=.2){this.tone(105,1.5,'sawtooth',v,38);this.tone(111,1.5,'sawtooth',v,41);this.noise(1.3,350,v)},
+ radio(){this.noise(.25,3000,.14,'highpass');for(let i=0;i<9;i++)this.tone(300+Math.random()*380,.07,'square',.035,null,.25+i*.09);this.noise(.2,3000,.1,'highpass',1.15)},
+ voice(pitch,bad){for(let i=0;i<8;i++){const f=pitch*(1+Math.random()*.35);this.tone(f,.13,'sawtooth',.07,f*.9,i*.15);if(bad)this.tone(f*.52,.15,'sawtooth',.06,f*.4,i*.15+.04)}},
+ boom(){this.tone(90,2.2,'sine',.5,24);this.noise(1.6,160,.6)},
+ clack(){this.noise(.07,900,.22);this.noise(.07,700,.2,'lowpass',.13)}
+};
+
+/* ---------- WebGL renderer ---------- */
+const cv=$('gl');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+if(!gl){$('menu').innerHTML='<p>This game needs WebGL. Please open it in an up-to-date Chrome.</p>';throw new Error('no webgl')}
+const M={
+ id:()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+ mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o},
+ T:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],
+ S:(x,y,z)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1],
+ RX(a){const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]},
+ RY(a){const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]},
+ RZ(a){const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]},
+ persp(fov,asp,n,f){const t=1/Math.tan(fov/2);return[t/asp,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]},
+ ortho(r,n,f){return[1/r,0,0,0,0,1/r,0,0,0,0,-2/(f-n),0,0,0,-(f+n)/(f-n),1]},
+ look(e,t){let z=[e[0]-t[0],e[1]-t[1],e[2]-t[2]],l=Math.hypot(...z);z=z.map(v=>v/l);let x=[z[2],0,-z[0]];l=Math.hypot(...x)||1;x=x.map(v=>v/l);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],d=a=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1]}
+};
+function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,'precision mediump float;\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ ['aP','aN','aU','aC'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+ const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const name=gl.getActiveUniform(p,i).name.replace('[0]','');u[name]=gl.getUniformLocation(p,name)}return{p,u}}
+const NOISE='float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}';
+const P=prog(`attribute vec3 aP,aN;attribute vec2 aU;attribute vec4 aC;uniform mat4 uVP,uM,uL;varying vec3 vW,vN;varying vec2 vU;varying vec4 vC,vS;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vU=aU;vC=aC;vS=uL*w;gl_Position=uVP*w;}`,
+`varying vec3 vW,vN;varying vec2 vU;varying vec4 vC,vS;
+uniform sampler2D uT,uSh,uRf;uniform vec3 uCam,uSun,uSunC,uAmb,uFog,uLP[6],uLC[6];uniform float uDen,uSpec,uRim,uSkin,uWater,uTime,uShadow,uClip;uniform vec2 uRes;
+${NOISE}
+float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
+void main(){
+ if(vW.y<uClip)discard;
+ vec4 tx=texture2D(uT,vU);if(tx.a<.5)discard;vec3 base=tx.rgb*vC.rgb;
+ vec3 N=normalize(vN),V=normalize(uCam-vW);if(dot(N,V)<0.)N=-N;
+ vec3 T=abs(N.y)>.7?vec3(1,0,0):normalize(vec3(N.z,0,-N.x)),B=cross(N,T);
+ float l0=tx.r,lu=texture2D(uT,vU+vec2(1./64.,0)).r,lv=texture2D(uT,vU+vec2(0,1./64.)).r;
+ N=normalize(N+(T*(l0-lu)+B*(l0-lv))*1.6);
+ float sh=1.;
+ if(uShadow>0.){vec3 s=vS.xyz/vS.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){sh=0.;for(int i=0;i<4;i++){vec2 o=vec2(mod(float(i),2.)-.5,floor(float(i)/2.)-.5)*uShadow*1.6;sh+=unp(texture2D(uSh,s.xy+o))>s.z-.004?.25:0.;}}}
+ float nd=dot(N,uSun),df=mix(max(nd,0.),max((nd+.5)/1.5,0.),uSkin);
+ vec3 lit=uAmb*(.75+.25*N.y)+uSunC*df*sh;
+ vec3 H=normalize(uSun+V);float rough=mix(1.,.35,smoothstep(.3,.8,l0));
+ vec3 sp=uSunC*pow(max(dot(N,H),0.),mix(60.,8.,rough))*uSpec*sh;
+ for(int i=0;i<6;i++){vec3 d=uLP[i]-vW;float r=length(d);d/=r+.001;float a=1./(1.+.11*r*r);float n=dot(N,d);lit+=uLC[i]*mix(max(n,0.),max((n+.6)/1.6,0.),uSkin)*a;sp+=uLC[i]*pow(max(dot(N,normalize(d+V)),0.),30.)*a*uSpec;}
+ vec3 c=base*lit+sp;
+ c+=uSkin*base*vec3(.25,.03,0)*(1.-max(nd,0.));
+ c+=uRim*pow(1.-max(dot(N,V),0.),3.)*uFog*1.8;
+ c+=tx.rgb*vC.rgb*vC.a*2.2;
+ if(uWater>0.){vec2 q=vW.xz*2.2;float k=ns(q+uTime*.6)*ns(q*1.7-uTime*.45);vec2 ruv=gl_FragCoord.xy/uRes+(vec2(ns(q*2.+uTime),ns(q*2.-uTime))-.5)*.03;
+  vec3 rf=uWater>1.5?texture2D(uRf,ruv).rgb:uFog*.8;float fr=.25+.75*pow(1.-max(V.y,0.),3.);c=mix(c*.35,rf,fr)+vec3(.9,.75,.3)*pow(k,3.)*1.5;}
+ float dist=length(uCam-vW);
+ float dn=uDen*(1.+.7*exp(-max(vW.y,0.)*.6))*(.65+.7*ns(vW.xz*.09+vec2(uTime*.13,uTime*.05)));
+ float f=1.-exp(-dist*dn);
+ vec3 fc=uFog+uSunC*.18*pow(max(dot(-V,uSun),0.),6.);
+ gl_FragColor=vec4(mix(c,fc,clamp(f,0.,1.)*(1.-vC.a*.6)),1.);
+}`);
+const PS=prog('attribute vec3 aP;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(aP,1.);}',
+'vec4 pk(float d){vec4 e=fract(d*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);return e;}void main(){gl_FragColor=pk(gl_FragCoord.z);}');
+const QUADV='attribute vec3 aP;varying vec2 v;void main(){v=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}';
+const SKY=prog(QUADV,`varying vec2 v;uniform vec3 uFog,uTop;uniform float uTime,uYaw,uPitch,uAsp,uAlien,uFlip;${NOISE}
+void main(){vec2 p=(v*2.-1.)*vec2(uAsp,1.)*.7;vec3 d=normalize(vec3(p.x,p.y*uFlip,-1.));float c=cos(uPitch),s=sin(uPitch);d=vec3(d.x,c*d.y-s*d.z,s*d.y+c*d.z);c=cos(uYaw);s=sin(uYaw);d=vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);
+ float h=max(d.y,0.);vec2 q=d.xz/(h+.18);float n=ns(q*1.3+uTime*.02)*.6+ns(q*3.7-uTime*.03)*.3+ns(q*9.)*.1;
+ vec3 col=mix(uFog,uTop*(.55+n),smoothstep(0.,.45,h));
+ if(uAlien>0.){float r=abs(sin(atan(d.x,d.z)*5.+n*6.+uTime*.2));col+=vec3(.5,.05,.4)*pow(1.-r,8.)*h;col+=vec3(1,.2,.1)*smoothstep(.985,.999,dot(d,normalize(vec3(.3,.45,-1.))));col-=smoothstep(.994,.998,dot(d,normalize(vec3(.3,.45,-1.))));}
+ gl_FragColor=vec4(col,1.);}`);
+const POST=prog(QUADV,`varying vec2 v;uniform sampler2D uT;uniform vec2 uPx;uniform float uTime,uBloom,uGrain,uWarp,uHurt,uGlitch,uCctv,uDark;${NOISE}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec2 u=v;vec2 cc=u-.5;u+=cc*dot(cc,cc)*.05*uWarp;u.x+=sin(u.y*90.+uTime*3.)*.0009*uWarp;
+ if(uGlitch>0.){float b=floor(u.y*24.+uTime*9.);u.x+=(hs(vec2(b,floor(uTime*14.)))-.5)*.08*uGlitch*step(.75,hs(vec2(floor(uTime*11.),b)));}
+ vec3 c=texture2D(uT,u).rgb;c.r=texture2D(uT,u+vec2(.004*(uGlitch+uHurt),0)).r;
+ if(uBloom>0.){vec3 b=vec3(0);for(int i=0;i<10;i++){float a=float(i)*.628;vec2 o=vec2(cos(a),sin(a))*uPx*(i>4?3.:7.);b+=max(texture2D(uT,u+o).rgb-.72,0.);}c+=b*.17;}
+ c=aces(c*1.15);
+ c=floor(c*40.+hs(floor(v/uPx))) /40.;
+ c+=(hs(v*731.+fract(uTime))-.5)*.09*uGrain;
+ c*=1.-dot(cc,cc)*.95;
+ if(uCctv>0.){c=vec3(dot(c,vec3(.3,.6,.1)))*vec3(.6,1.,.65)*(.85+.15*sin(v.y*500.));}
+ c=mix(c,vec3(.5,0,0),uHurt*.6*(.3+dot(cc,cc)*2.));
+ gl_FragColor=vec4(c*(1.-uDark),1.);}`);
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,-1,1,0,-1,1,0,1,-1,0,1,1,0]),gl.STATIC_DRAW);
+
+/* ---------- procedural pixel textures ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const TEX={},SPEC={metal:.6,gold:.9,glass:1,rust:.15,tile:.35,wood:.1};
+function mkTex(name,w,h,draw,repeat=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);const wr=repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wr);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wr);TEX[name]=t;return t}
+function speck(g,r,gr,b,v){for(let y=0;y<64;y+=2)for(let x=0;x<64;x+=2){const d=(rnd()-.5)*v;g.fillStyle=`rgb(${r+d|0},${gr+d|0},${b+d|0})`;g.fillRect(x,y,2,2)}}
+const R=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+[['white',g=>R(g,'#fff',0,0,64,64)],
+['concrete',g=>{speck(g,140,134,118,34);R(g,'#5a5444',0,31,64,1);for(let i=0;i<30;i++)R(g,'#554f40',10+i/2|0,i*2,2,2)}],
+['asphalt',g=>speck(g,68,64,54,30)],
+['dirt',g=>speck(g,118,98,62,44)],
+['brick',g=>{speck(g,128,82,54,38);for(let y=0;y<64;y+=16){R(g,'#463c2c',0,y,64,2);for(let x=(y/16%2)*16;x<64;x+=32)R(g,'#463c2c',x,y,2,16)}}],
+['metal',g=>{speck(g,128,130,118,16);R(g,'#4a4c44',0,0,64,2);R(g,'#4a4c44',0,0,2,64);for(let x=6;x<64;x+=26)for(let y=6;y<64;y+=26)R(g,'#d0d0c0',x,y,3,3)}],
+['rust',g=>{speck(g,122,100,62,40);for(let i=0;i<50;i++)R(g,rnd()<.5?'#7a3d18':'#4c3a22',rnd()*64|0,rnd()*64|0,2+rnd()*8|0,2+rnd()*5|0)}],
+['wood',g=>{speck(g,112,76,44,22);for(let x=0;x<64;x+=16)R(g,'#3a2616',x,0,2,64)}],
+['tile',g=>{speck(g,150,140,110,18);for(let i=0;i<64;i+=32){R(g,'#5d5540',i,0,2,64);R(g,'#5d5540',0,i,64,2)}}],
+['carpet',g=>{speck(g,108,28,30,22);for(let i=0;i<64;i+=16)for(let j=0;j<64;j+=16)R(g,'#b8913a',i+7,j+7,3,3)}],
+['gold',g=>{speck(g,184,146,62,30);R(g,'#70551c',0,0,64,3);R(g,'#70551c',0,32,64,2)}],
+['cloth',g=>{speck(g,200,200,195,30);for(let y=0;y<64;y+=8)R(g,'#999',0,y,64,1)}],
+['skin',g=>speck(g,196,150,116,14)],
+['window',g=>{R(g,'#3b382e',0,0,64,64);for(let y=6;y<64;y+=20)for(let x=6;x<64;x+=20)R(g,rnd()<.08?'#e2b84a':'#14140f',x,y,12,13)}],
+['alien',g=>{speck(g,56,30,60,26);for(let i=0;i<9;i++){const x=i*7;R(g,'#b8285f',x,(i*23)%60,2,14);R(g,'#b8285f',x,(i*23)%60,9,2)}}],
+['glass',g=>speck(g,70,90,90,10)]
+].forEach(([n,f])=>mkTex(n,64,64,f));
+function signTex(text,fg='#e6c229',bg='#17170f'){const k='s:'+text+fg+bg;if(!TEX[k])mkTex(k,256,64,g=>{R(g,bg,0,0,256,64);R(g,fg,0,0,256,3);R(g,fg,0,61,256,3);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=34;do{g.font=`bold ${s--}px monospace`}while(g.measureText(text).width>244);g.fillText(text,128,34)},false);return k}
+
+/* ---------- geometry ---------- */
+const WHITE=[1,1,1];
+class Builder{
+ constructor(){this.b={}}
+ arr(t){return this.b[t]||(this.b[t]=[])}
+ quad(t,p,n,uv,c,e,ao){const a=this.arr(t);for(const i of[0,1,2,0,2,3]){const s=ao&&p[i][1]<ao?.6:1;a.push(...p[i],...n,...uv[i],c[0]*s,c[1]*s,c[2]*s,e)}}
+ /* box centred on x,z with its base at y */
+ box(x,y,z,w,h,d,t='concrete',c=WHITE,e=0,ry=0){const co=Math.cos(ry),si=Math.sin(ry),P=(a,b,cz)=>[x+a*w/2*co+cz*d/2*si,y+b*h,z-a*w/2*si+cz*d/2*co],N=(a,b,cz)=>[a*co+cz*si,b,-a*si+cz*co],U=(u,v)=>[[0,v/2],[u/2,v/2],[u/2,0],[0,0]],ao=y+Math.min(.3,h*.3);
+  this.quad(t,[P(-1,0,1),P(1,0,1),P(1,1,1),P(-1,1,1)],N(0,0,1),U(w,h),c,e,ao);
+  this.quad(t,[P(1,0,-1),P(-1,0,-1),P(-1,1,-1),P(1,1,-1)],N(0,0,-1),U(w,h),c,e,ao);
+  this.quad(t,[P(1,0,1),P(1,0,-1),P(1,1,-1),P(1,1,1)],N(1,0,0),U(d,h),c,e,ao);
+  this.quad(t,[P(-1,0,-1),P(-1,0,1),P(-1,1,1),P(-1,1,-1)],N(-1,0,0),U(d,h),c,e,ao);
+  this.quad(t,[P(-1,1,1),P(1,1,1),P(1,1,-1),P(-1,1,-1)],N(0,1,0),U(w,d),c,e);
+  this.quad(t,[P(-1,0,-1),P(1,0,-1),P(1,0,1),P(-1,0,1)],N(0,-1,0),U(w,d),c,e)}
+ floor(x,y,z,w,d,t,c=WHITE){this.quad(t,[[x-w/2,y,z+d/2],[x+w/2,y,z+d/2],[x+w/2,y,z-d/2],[x-w/2,y,z-d/2]],[0,1,0],[[0,d/2],[w/2,d/2],[w/2,0],[0,0]],c,0)}
+ sign(x,y,z,w,h,text,ry=0,e=.25,fg,bg){const co=Math.cos(ry)*w/2,si=Math.sin(ry)*w/2;this.quad(signTex(text,fg,bg),[[x-co,y-h/2,z+si],[x+co,y-h/2,z-si],[x+co,y+h/2,z-si],[x-co,y+h/2,z+si]],[Math.sin(ry),0,Math.cos(ry)],[[0,1],[1,1],[1,0],[0,0]],WHITE,e)}
+ build(){return Object.entries(this.b).map(([t,a])=>{const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{t,buf,n:a.length/12}})}
+}
+const mesh=f=>{const b=new Builder();f(b);return b.build()};
+const freeMesh=m=>m.forEach(p=>gl.deleteBuffer(p.buf));
+</script>
+<script>
+'use strict';
+/* ---------- world state ---------- */
+const G={mode:'menu',paused:false,time:0,speed:1,money:40,inv:['Old service revolver (empty)','Army dog tag: A. RATHORE'],flags:{},msgs:[],hp:3,ch:0,step:0,
+ shake:0,hurt:0,glitch:0,dark:0,cctv:false,flash:false};
+/* hidden decision system: scores are rebuilt from the mission history, so replaying a checkpoint never counts twice */
+const freshH=()=>({humanity_score:0,master_score:0,research_saved:false,weakness_data_saved:false,scientist_survived:false,infection_contained:true,ramesh_recording_saved:false});
+G.h=freshH();G.hist={};
+function recalc(){const h=G.h,F=G.flags;h.humanity_score=0;h.master_score=0;for(const[a,b]of Object.values(G.hist)){h.humanity_score+=a;h.master_score+=b}
+ h.infection_contained=!(F.scratch||F.outbreak);h.ramesh_recording_saved=!!F.tape}
+function decide(id,humanity=0,master=0){G.hist[id]=[humanity,master];recalc()}
+/* several routes lead to each objective */
+function settle(){const F=G.flags,got=F.got||{},w=F.with||[],h=G.h;
+ F.research=got.sera1&&got.sera2?'crates':w.includes('iyer')?'iyer':F.FAIZ==='in'?'faiz':'';
+ F.weakness=got.reel?'reel':w.includes('bose')?'bose':F.tape&&F.log?'tape':'';
+ h.research_saved=!!F.research;h.weakness_data_saved=!!F.weakness;h.scientist_survived=w.length>0;
+ if(got.heart){decide('heart',0,8);pay(50000,'LANTERN asset reward, paid by Army wire')}else delete G.hist.heart;recalc()}
+function ending(){const h=G.h,why=[];if(!h.research_saved)why.push('research');if(!h.weakness_data_saved)why.push('weakness');if(!h.infection_contained)why.push('infection');if(h.master_score>=8||G.flags.offer===1)why.push('gate');return{good:!why.length&&!!G.flags.returned,why}}
+/* an epilogue told from what actually happened; never shows numbers */
+function history(){const F=G.flags,o=[];
+ if(F.FAIZ==='in')o.push('A mechanic with a scarred arm never caught the fever.');else if(F.FAIZ==='out')o.push('A man with a bandaged arm was never seen again.');
+ if(F.mehta)o.push('A trader without a ticket reached the coast.');if(F.uncoupled)o.push('Coach A still stands on a siding, sealed.');
+ if(F.burned)o.push('Some of the people you burned had only been afraid.');
+ if(G.h.scientist_survived)o.push('Not every scientist stayed behind.');else o.push('Neither scientist was seen again.');
+ return o}
+const cam={x:0,y:1.65,z:0,yaw:0,pitch:0};
+const input={jx:0,jy:0,run:false,keys:{}};
+let S=null,waiters=[],nearIt=null,handT=0,walkT=0;
+
+function obj(mesh,x=0,y=0,z=0,o={}){return Object.assign({mesh,x,y,z,rx:0,ry:0,rz:0,s:1,visible:true,rim:0,skin:0,shadow:true},o)}
+function newScene(o){
+ if(S){S.all.forEach(freeMesh)}
+ waiters=[];
+ S=Object.assign({all:[],objs:[],cols:[],its:[],lights:[],water:[],fog:[.52,.42,.17],top:[.66,.53,.2],den:.028,amb:[.42,.37,.24],sunC:[.75,.64,.36],sun:[.4,.75,.35],alien:0,update:null,bounds:null,seated:null,mark:null,ceil:false},o);
+ const dread=S.peace?0:clamp(G.h.master_score/10,0,1);S.fog=[S.fog[0]*(1+dread*.5),S.fog[1]*(1-dread*.3),S.fog[2]];S.top=[S.top[0]*(1+dread*.4),S.top[1]*(1-dread*.35),S.top[2]];S.den*=1+dread*.35;
+ const l=Math.hypot(...S.sun);S.sun=S.sun.map(v=>v/l);
+ G.cctv=false;G.glitch=0;G.dark=0;G.shake=0;
+ ['insp','dlg','veh','alert','note'].forEach(i=>show(i,false));
+ $('prompt').textContent='';$('obj').textContent='';
+}
+const M_=f=>{const m=mesh(f);S.all.push(m);return m};
+const add=(m,x,y,z,o)=>{const d=obj(m,x,y,z,o);S.objs.push(d);return d};
+const solid=(x,z,w,d)=>{const c={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,on:true};S.cols.push(c);return c};
+const wall=(b,x,z,w,d,h=3,t='concrete',c)=>{b.box(x,0,z,w,h,d,t,c);solid(x,z,w,d)};
+const light=(x,y,z,c,i=1)=>{const l={x,y,z,c,i,on:true};S.lights.push(l);return l};
+function teleport(x,z,yaw=0,pitch=0){cam.x=x;cam.z=z;cam.y=1.65;cam.yaw=yaw;cam.pitch=pitch;S.seated=null}
+
+/* ---------- people and creatures ---------- */
+function figure(x,z,o={}){
+ const {shirt=[.3,.34,.4],pants=[.18,.17,.15],skin=[1,1,1],hair=[.1,.07,.05],h=1,arm=1,coat,cap,glow}=o;
+ const body=M_(b=>{b.box(-.13,0,0,.18,.85,.2,'cloth',pants);b.box(.13,0,0,.18,.85,.2,'cloth',pants);b.box(0,.83,0,.52,.68,.28,'cloth',shirt);if(coat)b.box(0,.55,-.04,.58,.9,.24,'cloth',coat)});
+ const head=M_(b=>{b.box(0,0,0,.3,.32,.28,'skin',skin);b.box(0,.27,-.02,.33,.09,.32,'cloth',cap||hair);b.box(0,.06,-.13,.33,.26,.05,'cloth',hair);for(const s of[-1,1])b.box(s*.07,.17,.142,.055,.028,.01,'white',glow||[.04,.03,.02],glow?.9:0);b.box(0,.07,.142,.1,.022,.01,'white',[.2,.06,.05])});
+ const mkArm=()=>M_(b=>{b.box(0,-.62*arm,0,.13,.66*arm,.15,'cloth',coat||shirt);b.box(0,-.76*arm,0,.11,.15,.12,'skin',skin)});
+ const g={x,z,y:0,ry:o.ry||0,h,visible:true,tilt:0,twitch:0,glowing:!!glow,parts:null};
+ g.parts=[obj(body),obj(head,0,1.52,0,{skin:1}),obj(mkArm(),-.33,1.45,0),obj(mkArm(),.33,1.45,0)];
+ g.parts.forEach(p=>p.rim=.35);
+ S.objs.push({figure:g});
+ return g;
+}
+function monsterFig(x,z){const f=figure(x,z,{shirt:[.12,.1,.08],pants:[.08,.07,.05],skin:[.55,.62,.45],hair:[.03,.03,.02],arm:1.55,h:1.18,glow:[1,.75,.1]});f.twitch=1;f.tilt=.45;return f}
+function demonFig(x,z){const g={x,z,y:0,ry:0,h:1,visible:true,twitch:0,tilt:0,parts:null};
+ const m=M_(b=>{for(const s of[-1,1]){b.box(s*.28,0,0,.07,1.5,.07,'alien',[.3,.3,.3]);b.box(s*.55,.8,0,.06,1.7,.06,'alien',[.3,.3,.3]);b.box(s*.35,2.45,0,.45,.06,.06,'alien',[.3,.3,.3])}b.box(0,1.45,0,.55,1.1,.2,'alien',[.25,.2,.3]);b.box(0,2.65,0,.36,.55,.3,'alien',[.15,.1,.2],0,.78);b.box(0,2.88,.2,.5,.045,.02,'white',[1,.05,.05],1);b.box(0,1.95,.11,.08,.35,.02,'white',[1,.1,.2],.8);for(let i=-2;i<=2;i++)b.box(i*.18,3.25+Math.abs(i)*.08,0,.05,.35,.05,'alien',[.5,.1,.3],.2)});
+ g.parts=[obj(m,0,0,0,{rim:1})];S.objs.push({figure:g});return g}
+
+/* ---------- input ---------- */
+const touchUI='ontouchstart'in window||navigator.maxTouchPoints>0;
+let joyId=null,lookId=null,lx=0,ly=0,joyC=[0,0];
+function setKnob(x,y){$('knob').style.transform=`translate(${x*40}px,${y*40}px)`}
+function joyMove(e){const dx=(e.clientX-joyC[0])/48,dy=(e.clientY-joyC[1])/48,l=Math.max(1,Math.hypot(dx,dy));input.jx=dx/l;input.jy=dy/l;setKnob(input.jx,input.jy)}
+function look(dx,dy,k){if(G.mode!=='play'||G.paused||G.lockLook)return;cam.yaw-=dx*k*CFG.sens;cam.pitch=clamp(cam.pitch-dy*k*CFG.sens,-1.3,1.3)}
+cv.addEventListener('pointerdown',e=>{AU.init();if(e.pointerType==='mouse'){if(G.mode==='play'&&!G.paused){if(!S.seated&&document.pointerLockElement!==cv&&cv.requestPointerLock){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(x){}}lookId=e.pointerId;lx=e.clientX;ly=e.clientY}return}
+ if(e.clientX<innerWidth*.4&&joyId===null){joyId=e.pointerId;const r=$('joy').getBoundingClientRect();joyC=[r.left+r.width/2,r.top+r.height/2];if(Math.hypot(e.clientX-joyC[0],e.clientY-joyC[1])>100)joyC=[e.clientX,e.clientY];joyMove(e)}
+ else if(lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}});
+$('joy').style.pointerEvents='auto';
+$('joy').addEventListener('pointerdown',e=>{AU.init();joyId=e.pointerId;const r=$('joy').getBoundingClientRect();joyC=[r.left+r.width/2,r.top+r.height/2];joyMove(e);e.preventDefault()});
+addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);else if(e.pointerId===lookId&&document.pointerLockElement!==cv){look(e.clientX-lx,e.clientY-ly,.0058);lx=e.clientX;ly=e.clientY}});
+const endPtr=e=>{if(e.pointerId===joyId){joyId=null;input.jx=input.jy=0;setKnob(0,0)}if(e.pointerId===lookId)lookId=null};
+addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cv)look(e.movementX,e.movementY,.0024)});
+addEventListener('keydown',e=>{if(e.code==='Tab'){e.preventDefault();togglePhone();return}if(e.code==='Escape'){if(!$('phone').classList.contains('hide'))togglePhone();else pause();return}
+ input.keys[e.code]=true;if(e.repeat||G.paused)return;if(e.code==='KeyE'||e.code==='Enter'){if(!advance())interact()}if(e.code==='Space'){e.preventDefault();advance()}
+ if(/^Digit[1-9]$/.test(e.code)){const b=$('opts').children[+e.code[5]-1];if(b&&!$('dlg').classList.contains('hide'))b.click()}});
+addEventListener('keyup',e=>input.keys[e.code]=false);
+addEventListener('blur',()=>{input.keys={};input.run=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='play'&&!G.paused)pause();if(AU.ctx)AU.ctx.suspend()}else if(AU.ctx)AU.ctx.resume()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&G.mode==='play'&&!G.paused&&!touchUI&&$('dlg').classList.contains('hide')&&$('insp').classList.contains('hide')&&!S.seated&&$('phone').classList.contains('hide'))pause()});
+const unlock=()=>{if(document.pointerLockElement)document.exitPointerLock()};
+$('bUse').addEventListener('pointerdown',e=>{e.preventDefault();AU.init();interact()});
+$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();input.run=!input.run;$('bRun').classList.toggle('on',input.run)});
+$('bPhone').onclick=()=>togglePhone();
+$('bPause').onclick=()=>pause();
+
+/* ---------- script helpers ---------- */
+const until=pred=>new Promise(res=>waiters.push({pred,res}));
+const sleep=s=>{let end=null;return until(()=>{if(end===null)end=G.time+s;return G.time>=end})};
+let advanceFn=null;
+function advance(){if(advanceFn&&!G.paused){const f=advanceFn;advanceFn=null;f();return true}return false}
+$('dlg').addEventListener('click',()=>advance());
+function dialog(who,text,options){
+ return new Promise(res=>{
+  show('dlg',true);$('who').textContent=who;$('line').textContent=text;const o=$('opts');o.innerHTML='';
+  const done=v=>{advanceFn=null;show('dlg',false);AU.click();res(v)};
+  const opts=options||['▶ CONTINUE'];
+  if(options){advanceFn=null;unlock()}
+  const born=performance.now();
+  opts.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();if(options&&performance.now()-born<250/G.speed)return;done(i)};o.appendChild(b)});
+  if(!options)advanceFn=()=>done(0);
+ });
+}
+const say=(who,text)=>dialog(who,text);
+async function talk(lines){for(const[w,t]of lines){if(w==='RADIO')AU.radio();await say(w,t)}}
+const choose=(who,text,options)=>dialog(who,text,options);
+let noteT=0,alertT=0;
+function note(t,s=4){$('note').textContent=t;show('note',true);noteT=s;AU.tone(880,.12,'sine',.12);AU.tone(1180,.18,'sine',.12,null,.13)}
+function alertMsg(t,s=3){$('alert').textContent='⚠ '+t;show('alert',true);alertT=s}
+const objective=(t,mark)=>{$('obj').textContent='▸ '+t;S.mark=mark||null};
+const title=t=>$('mt').textContent=t;
+function pay(n,why){G.money=Math.max(0,G.money+n);note(`${n<0?'-':'+'}₹${Math.abs(n)}  ${why}`)}
+const give=item=>{if(!G.inv.includes(item))G.inv.push(item);note('Added to inventory: '+item)};
+
+/* interactables */
+function spot(x,y,z,label,fn,r=2.4){const it={x,y,z,label,fn,r,on:true};S.its.push(it);return it}
+function use(x,y,z,label,objText,r){if(objText)objective(objText,[x,y,z]);return new Promise(res=>{const it=spot(x,y,z,label,()=>{it.on=false;S.mark=null;res()},r)})}
+function findNear(){
+ if(!S||S.seated||!$('dlg').classList.contains('hide')||!$('insp').classList.contains('hide'))return null;
+ const fx=-Math.sin(cam.yaw)*Math.cos(cam.pitch),fy=Math.sin(cam.pitch),fz=-Math.cos(cam.yaw)*Math.cos(cam.pitch);let best=null,bs=.62;
+ for(const it of S.its){if(!it.on)continue;const dx=it.x-cam.x,dy=it.y-cam.y,dz=it.z-cam.z,d=Math.hypot(dx,dy,dz);if(d>it.r)continue;const dot=(dx*fx+dy*fy+dz*fz)/(d||1),sc=dot-d*.03;if(sc>bs){bs=sc;best=it}}
+ return best;
+}
+function interact(){if(G.mode!=='play'||G.paused)return;const it=findNear();if(it){handT=.55;AU.click();it.fn(it)}}
+
+/* fade cards */
+async function card(text,dur=3){const f=$('fade');show('dlg',false);f.textContent=text;f.style.opacity=1;f.style.pointerEvents='auto';let skip=false;f.onclick=()=>skip=true;await sleep(.9);let end=G.time+dur;await until(()=>skip||G.time>=end);f.onclick=null}
+function unfade(){const f=$('fade');f.textContent='';f.style.opacity=0;f.style.pointerEvents='none'}
+
+/* ---------- phone, save, menus ---------- */
+function message(from,text){G.msgs.unshift({from,text});note('📱 New message: '+from+' — open PHONE',5)}
+let phoneRead=0,phoneAccept=null;
+function togglePhone(){
+ if(G.mode!=='play')return;const el=$('phone');
+ if(!el.classList.contains('hide')){el.classList.add('hide');G.paused=false;return}
+ if(G.paused)return;G.paused=true;unlock();el.classList.remove('hide');
+ const box=$('phonebox');box.innerHTML='';
+ const h=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;box.appendChild(d);return d};
+ const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.margin='4px 6px 4px 0';b.onclick=f;box.appendChild(b)};
+ h(`▮▮▯ NO NETWORK... RELAY 4   ₹${G.money}`);
+ if(phoneAccept)btn('✔ ACCEPT JOB',()=>{const f=phoneAccept;phoneAccept=null;AU.beep();togglePhone();f()});
+ btn('TORCH '+(G.flash?'OFF':'ON'),()=>{G.flash=!G.flash;togglePhone()});
+ btn('CLOSE',()=>togglePhone());
+ G.msgs.forEach(m=>h(m.from+': '+m.text,'msg'));
+ h('INVENTORY');G.inv.forEach(i=>h('• '+i));
+}
+function offer(from,text){message(from,text);objective('Open your PHONE and accept the job');return new Promise(res=>phoneAccept=res)}
+
+function save(ch,step){G.ch=ch;G.step=step;store.set('yw_save',{ch,step,h:G.h,hist:G.hist,money:G.money,inv:G.inv,flags:G.flags,msgs:G.msgs.slice(0,12),hp:G.hp})}
+
+let menuBack=null;
+function screenUI(title_,buttons,extra){
+ const m=$('menu');m.innerHTML='';m.classList.remove('hide');
+ if(title_){const h=document.createElement('h1');h.textContent=title_;m.appendChild(h)}
+ if(extra)m.appendChild(extra);
+ buttons.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{AU.init();AU.click();f()};m.appendChild(b)});
+}
+const para=t=>{const d=document.createElement('div');d.textContent=t;d.style.maxWidth='560px';return d};
+function mainMenu(){
+ G.mode='menu';G.paused=false;show('hud',false);unfade();unlock();
+ const s=store.get('yw_save');
+ const list=[['NEW GAME',()=>{G.money=40;G.inv=['Old service revolver (empty)','Army dog tag: A. RATHORE'];G.flags={};G.msgs=[];G.h=freshH();G.hist={};G.aged=false;G.hp=3;startChapter(0,0)}]];
+ if(s)list.push(['CONTINUE — '+['PROLOGUE','NIGHT BUS 13','SOVEREIGN EXPRESS','THE DEMON GATE'][s.ch],()=>{Object.assign(G,{money:s.money,inv:s.inv,flags:s.flags,msgs:s.msgs,hp:s.hp,h:s.h||freshH(),hist:s.hist||{},aged:false});startChapter(s.ch,s.step)}]);
+ list.push(['SETTINGS',()=>settings(mainMenu)],['CREDITS',()=>screenUI('CREDITS',[['BACK',mainMenu]],para('YELLOW WORLD. A first-person survival horror story. All geometry, textures and sound are generated by code at run time.'))]);
+ screenUI('YELLOW WORLD',list,para('ONLY HUMANS GET IN. CHECK EVERYONE. SHUT THE DOOR ON MONSTERS.'));
+}
+function settings(back){
+ const p=document.createElement('div');p.className='panel';
+ const row=(name,el)=>{const l=document.createElement('label');l.textContent=name;l.appendChild(el);p.appendChild(l)};
+ const apply=()=>{store.set('yw_cfg',CFG);AU.vol();resize()};
+ const sel=document.createElement('select');['low','medium','high'].forEach(q=>sel.add(new Option(q.toUpperCase(),q)));sel.value=CFG.q;sel.onchange=()=>{CFG.q=sel.value;apply()};row('Quality',sel);
+ const range=(k,min,max)=>{const r=document.createElement('input');r.type='range';r.min=min;r.max=max;r.step=.05;r.value=CFG[k];r.oninput=()=>{CFG[k]=+r.value;apply()};return r};
+ row('Volume',range('vol',0,1));row('Look sensitivity',range('sens',.4,2.5));
+ for(const[k,n]of[['mute','Mute all sound'],['shadows','Shadows (medium/high)'],['bloom','Bloom'],['grain','Film grain'],['warp','Screen distortion']]){const c=document.createElement('input');c.type='checkbox';c.checked=CFG[k];c.onchange=()=>{CFG[k]=c.checked;apply()};row(n,c)}
+ screenUI('SETTINGS',[['BACK',back]],p);
+}
+function pause(){
+ if(G.mode!=='play')return;
+ if(G.paused){if($('menu').classList.contains('hide'))return;resume();return}
+ if(!$('phone').classList.contains('hide'))return;
+ G.paused=true;unlock();pauseMenu();
+}
+function resume(){G.paused=false;$('menu').classList.add('hide');input.keys={}}
+function pauseMenu(){
+ const fs=()=>{try{const d=document.documentElement;if(!document.fullscreenElement){Promise.resolve(d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}else document.exitFullscreen()}catch(e){}};
+ screenUI('PAUSED',[['RESUME',resume],['SETTINGS',()=>settings(pauseMenu)],[recorder?'STOP RECORDING + SAVE':'START RECORDING',()=>{toggleRec();resume()}],['FULLSCREEN',fs],['RESTART CHECKPOINT',()=>startChapter(G.ch,G.step,true)],['MAIN MENU',mainMenu]]);
+}
+
+/* ---------- gameplay recording ---------- */
+let recorder=null;
+function toggleRec(){
+ if(recorder){recorder.stop();recorder=null;show('rec',false);return}
+ try{
+  if(!window.MediaRecorder||!cv.captureStream)throw new Error('not supported in this browser');
+  const st=cv.captureStream(30);if(AU.dest)AU.dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+  const type=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!type)throw new Error('WebM is not supported');
+  const chunks=[],r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:3e6});
+  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  r.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='yellow_world_'+Date.now()+'.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);note('Recording saved as WebM')};
+  r.start(1000);recorder=r;show('rec',true);
+ }catch(e){note('Recording unavailable: '+e.message,6)}
+}
+
+/* damage and death */
+function hurt(n=1){G.hp-=n;G.hurt=1;G.shake=.8;AU.growl(.3);if(G.hp<=0)die()}
+function die(why='The thing got inside.'){
+ waiters=[];advanceFn=null;G.mode='dead';unlock();show('hud',false);unfade();AU.boom();
+ screenUI('YOU DIED',[['RETRY CHECKPOINT',()=>startChapter(G.ch,G.step,true)],['MAIN MENU',mainMenu]],para(why));
+}
+function startChapter(ch,step,retry){
+ if(retry){const s=store.get('yw_save');if(s)Object.assign(G,{money:s.money,inv:s.inv,flags:s.flags,msgs:s.msgs,h:s.h||freshH(),hist:s.hist||{}});G.aged=false}
+ if(retry||G.hp<=0)G.hp=3;
+ phoneAccept=null;advanceFn=null;G.lockLook=false;G.mode='play';G.paused=false;$('menu').classList.add('hide');$('phone').classList.add('hide');show('hud',true);
+ input.jx=input.jy=0;input.keys={};input.run=false;$('bRun').classList.remove('on');$('fade').style.opacity=1;
+ [prologue,job1,job2,job3][ch](step);
+}
+</script>
+<script>
+'use strict';
+/* ---------- inspection system ---------- */
+/* tools: [button label, clue text, optional effect] */
+function inspect(p,fig,tools,decisions){
+ return new Promise(res=>{
+  unlock();const hadVeh=!$('veh').classList.contains('hide');show('veh',false);const el=$('insp');el.innerHTML='';show('insp',true);
+  const dx=fig.x-cam.x,dz=fig.z-cam.z;
+  const portrait=innerHeight>innerWidth;
+  cam.yaw=Math.atan2(-dx,-dz)-(portrait?0:.3);cam.pitch=portrait?-.45:-.22;
+  const head=document.createElement('b');head.textContent=p.name+' — '+p.role;el.appendChild(head);
+  const log=document.createElement('div');log.id='clues';el.appendChild(log);
+  const extra=document.createElement('div');el.appendChild(extra);
+  const addClue=t=>{const q=document.createElement('p');q.textContent=t;log.appendChild(q);log.scrollTop=1e6};
+  addClue('“'+p.line+'”');AU.voice(p.pitch,p.monster);
+  const row=(list,cls)=>{const r=document.createElement('div');r.className='row';list.forEach(([t,f,bad])=>{const b=document.createElement('button');b.textContent=t;if(bad)b.className='bad';b.onclick=()=>f(b);r.appendChild(b)});el.appendChild(r)};
+  row(tools.map(([t,clue,fx])=>[t,b=>{handT=.55;b.classList.add('on');if(b.dataset.done)return;b.dataset.done=1;AU.click();addClue(t+': '+clue);if(fx)fx(extra)}]));
+  row(decisions.map(([t,id,bad])=>[t,()=>{show('insp',false);show('veh',hadVeh);res(id)},bad]));
+ });
+}
+function uvFlash(fig){return()=>{AU.tone(2400,.4,'sine',.05);if(fig.uv){const l=light(fig.x,1.7,fig.z+.8,[.5,.1,1],2.5);sleep(1.5).then(()=>l.on=false)}}}
+
+/* ---------- shared set pieces ---------- */
+function ruins(b,x0,x1,z0,z1,n,sd){seed=sd;for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0),w=3+rnd()*5,h=4+rnd()*14,d=3+rnd()*5,t=rnd()<.5?'window':rnd()<.5?'brick':'concrete';b.box(x,0,z,w,h,d,t,[.8,.76,.65],0,rnd()*.25);for(let k=0;k<3;k++)b.box(x+(rnd()-.5)*w,h,z+(rnd()-.5)*d,.6+rnd(),.4+rnd()*2.5,.6+rnd(),'concrete',[.6,.56,.45],0,rnd())}}
+function wreck(b,x,z,ry,c=[.62,.62,.4]){const co=Math.cos(ry),si=Math.sin(ry);b.box(x,.35,z,2,.8,4,'rust',c,0,ry);b.box(x+si*.3,1.15,z+co*.3,1.9,.7,2,'rust',c,0,ry);for(const a of[-1,1])for(const d of[-1.4,1.4])b.box(x+a*co+d*si,0,z-a*si+d*co,.35,.7,.7,'asphalt',[.35,.35,.35],0,ry)}
+function tank(b,x,z,ry){b.box(x,.3,z,2.8,1,4.6,'metal',[.45,.47,.25],0,ry);b.box(x,1.3,z,1.8,.7,2,'metal',[.4,.43,.22],0,ry+.5);b.box(x-Math.sin(ry+.5)*2,1.55,z-Math.cos(ry+.5)*2,.2,.2,3,'metal',[.3,.32,.2],0,ry+.5);for(const s of[-1.5,1.5])b.box(x+s*Math.cos(ry),0,z-s*Math.sin(ry),.6,.7,5,'asphalt',[.4,.4,.4],0,ry)}
+function lamp(b,x,z,lit){b.box(x,0,z,.12,4,.12,'metal',[.3,.3,.25]);b.box(x,4,z,.5,.15,.25,'white',lit?[1,.8,.35]:[.15,.15,.12],lit?1:0)}
+
+/* ---------- prologue ---------- */
+async function prologue(step){
+ save(0,step);title('PROLOGUE: A WORLD THAT LOST');
+ if(step===0){
+  newScene({den:.022});
+  const b=new Builder();b.floor(0,0,0,200,200,'asphalt');ruins(b,-45,-9,-90,10,28,11);ruins(b,9,45,-90,10,28,29);
+  wreck(b,-3,-12,.5);wreck(b,4,-25,-.9);tank(b,-4,-32,.3);tank(b,5,-48,-.6);wreck(b,0,-55,1.4);for(let z=0;z>-70;z-=14)lamp(b,7,z,false);
+  S.objs.push(obj(b.build()));S.all.push(S.objs[0].mesh);
+  const giants=[monsterFig(-7,-52),monsterFig(8,-68),monsterFig(1,-84)];giants.forEach((g,i)=>g.h=3+i);
+  const master=monsterFig(0,-130);master.h=13;
+  cam.x=0;cam.y=5;cam.z=14;cam.yaw=0;cam.pitch=.02;G.lockLook=true;S.seated='cine';
+  S.update=dt=>{cam.z-=dt*1.1;giants.forEach((g,i)=>g.x+=Math.sin(G.time*.3+i)*dt*.3)};
+  unfade();
+  await talk([['RADIO','...all districts. This is not a drill. They came out of the dark at 2 a.m. They knock. They ask to be let in...'],
+   ['RADIO','...Northern Command is gone. Delhi is silent. The one they call the MASTER stood over the city, and the sky turned yellow...'],
+   ['RADIO','...some of them look exactly like us. I repeat. CHECK EVERYONE...'],
+   ['','Fourteen months later. The war is over. We lost.']]);
+  AU.growl(.15);
+  await card('Captain ARJUN RATHORE.\nArmy officer. Military pilot.\nDischarged. Reason: [REDACTED]\n\nBalance: ₹40',4);
+  G.lockLook=false;
+ }
+ apartment();
+}
+function buildApartment(night){
+ newScene({den:.02,amb:night?[.22,.2,.15]:[.4,.34,.22],sunC:night?[.2,.18,.1]:[.55,.45,.24],sun:[-.3,.5,-.8]});
+ const b=new Builder();b.floor(0,0,0,8,8,'wood',[.8,.75,.65]);b.floor(0,-.05,-40,120,80,'dirt');
+ wall(b,-4,0,.2,8);wall(b,4,0,.2,8);wall(b,0,4,8,.2);wall(b,-3,-4,2.2,.2);wall(b,2.2,-4,3.8,.2);
+ b.box(-.8,0,-4,2.3,.9,.2,'concrete');b.box(-.8,2.4,-4,2.3,.6,.2,'concrete');solid(-.8,-4,2.3,.2);for(const x of[-1.5,-.8,-.1])b.box(x,.9,-4,.07,1.5,.07,'wood');
+ b.box(0,3,0,8.2,.15,8.2,'concrete',[.6,.55,.45]);
+ wall(b,-2.9,-2.3,1.8,2.6,.45,'wood');b.box(-2.9,.45,-2.3,1.7,.15,2.4,'cloth',[.45,.42,.3]);b.box(-2.9,.6,-3.3,1.2,.15,.45,'cloth',[.7,.68,.55]);
+ wall(b,3.3,-2,1,2.4,.95,'metal',[.6,.6,.5]);b.box(3.2,.95,-2.6,.3,.2,.3,'metal',[.4,.4,.4]);b.box(3.3,.95,-1.3,.5,.06,.7,'rust');
+ wall(b,3.4,1.4,.9,1.4,2,'wood',[.6,.5,.4]);
+ wall(b,.6,.6,1.2,.8,.75,'wood');b.box(.6,.76,.6,.16,.03,.3,'white',[.2,.9,.8],.8);
+ b.box(1.7,0,3.86,1.3,2.3,.08,'metal',[.45,.4,.25]);b.box(2.1,1.05,3.8,.08,.08,.06,'gold');
+ b.sign(-1.8,1.8,3.88,1.8,.45,'THEY KNOCK. CHECK.',Math.PI,.05,'#b33','#222018');
+ b.sign(-3.88,1.7,.8,1.2,.6,'13 SQN - AIR ARM',Math.PI/2,.05);
+ for(let i=0;i<26;i++){b.box(-3.5+Math.abs(Math.sin(i*7))*7,0,-3.5+Math.abs(Math.cos(i*3))*7,.12+i%3*.06,.04,.15,'concrete',[.7,.65,.5],0,i)}
+ ruins(b,-30,30,-55,-16,22,5);wreck(b,2,-10,1.2);tank(b,-7,-13,.8);
+ S.objs.push(obj(b.build()));S.all.push(S.objs[0].mesh);
+ for(let i=0;i<Math.min(5,G.h.master_score);i++)monsterFig(-8+i*3.5,-13-i%2*4);
+ const m=monsterFig(5,-18);m.h=1.8;S.update=dt=>{m.x-=dt*.35;if(m.x<-12)m.x=12};
+ light(1,2.6,.5,[1,.75,.35],night?.5:1.1);light(-.8,1.8,-3.2,[.9,.7,.2],.9);
+}
+async function apartment(){
+ save(0,1);buildApartment(false);teleport(-1.7,-2,-2.2,-.1);unfade();
+ await say('','You wake on a thin mattress. The window is the same colour it always is.');
+ note(touchUI?'Left: joystick. Right side: drag to look. USE to interact.':'WASD move, mouse look, E use, Shift run, TAB phone, Esc pause',7);
+ await use(3.2,1.05,-2.6,'Wash your face (last clean water)','Morning routine: wash at the basin');AU.noise(.8,2200,.15,'highpass');
+ await use(3.3,1.05,-1.3,'Eat half a tin of beans','Eat something');AU.click();
+ await use(3,1.2,1.4,'Take jacket, torch and UV lamp','Take your gear from the cupboard');give('Army torch');give('UV inspection lamp');G.flash=false;
+ await use(.6,.8,.6,'Pick up phone','Pick up your phone');
+ await offer('TRANSPORT CORPS','Night driver wanted. Rescue route 13. ₹600 on return. Previous driver not available. Army experience preferred. Reply now.');
+ await talk([['ARJUN','Six hundred rupees. That is a month of food. "Previous driver not available."'],['ARJUN','I flew gunships. Now I am begging to drive a bus.']]);
+ AU.knock();G.shake=.3;
+ const c=await choose('','Three slow knocks on your door. A voice, your own mother\'s: "Arjun... it is cold. Let me in."',['Open the door','Check through the gap with UV lamp','Stay silent']);
+ if(c===0){AU.growl(.35);die('Your mother died in the first week. You knew that.');return}
+ decide('knock',0,c===2?1:0);
+ if(c===1)await say('ARJUN','Under the UV, the shadow below the door has too many fingers. I wait. It leaves.');
+ else await say('ARJUN','I hold my breath for two minutes. The footsteps go down the stairs... backwards.');
+ await use(1.7,1.2,3.8,'Leave for the depot','Leave the apartment');AU.door();
+ await card('MILITARY TRANSPORT DEPOT\nCheckpoint 9, 11:40 p.m.',2);
+ job1(0);
+}
+
+/* ---------- vehicle system (bus, train) ---------- */
+let V=null;
+function vehicle(kind){
+ V={kind,dist:0,speed:0,engine:false,door:false,lights:false,radio:false,driving:false,max:kind==='bus'?17:24,target:0,auto:false,cooldown:0};
+ return V;
+}
+function vehButtons(list){
+ const v=$('veh');v.innerHTML='<div id="vinfo"></div>';V.btn={};
+ list.forEach(([id,label,fn])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{AU.click();handT=.45;fn(b)};v.appendChild(b);V.btn[id]=b});
+ show('veh',true);
+}
+/* wait for a specific control to be pressed */
+function press(id,text){objective(text);const b=V.btn[id];b.classList.add('on');return new Promise(res=>b.addEventListener('click',()=>{b.classList.remove('on');res()},{once:true}))}
+function sit(x,y,z,yaw=0){S.seated='veh';unlock();cam.x=x;cam.y=y;cam.z=z;cam.yaw=yaw;cam.pitch=-.08;input.run=false}
+/* the bus drives itself to the next stop and brakes on its own */
+function driveTo(metres,label){
+ V.target=V.dist+metres;V.driving=true;
+ objective(`Auto-drive to ${label}. Look around and watch the road`);
+ return until(()=>{if(V.target-V.dist<1){V.speed=0;V.driving=false;return true}return false});
+}
+function updateVehicle(dt){
+ if(!V||!S.road)return;
+ if(V.engine&&V.driving){const want=Math.min(V.max,Math.sqrt(10*Math.max(0,V.target-V.dist)));V.speed+=clamp(want-V.speed,-11*dt,5*dt)}
+ else if(V.engine&&V.auto)V.speed=Math.min(V.max,V.speed+5*dt);
+ else V.speed=Math.max(0,V.speed-8*dt);
+ V.dist+=V.speed*dt;
+ const L=S.road.len,n=S.road.parts.length;
+ S.road.parts.forEach((p,i)=>{p.z=((-(i*L)+V.dist)%(n*L)+n*L)%(n*L)-(n-2)*L});
+ if(S.stop){const left=V.target-V.dist;S.stop.forEach(o=>{const vis=left<110&&left>-70;if(o.figure){o.figure.visible=vis&&o.figure.want}else{o.visible=vis;o.z=o.bz-Math.max(0,left-6);o.x=o.bx}})}
+ if(V.kind==='train'&&V.speed>2){V.clack=(V.clack||0)+V.speed*dt;if(V.clack>13){V.clack=0;AU.clack()}G.shake=Math.max(G.shake,.035)}
+ AU.set('eng',V.engine?.05+V.speed*.003:0);if(AU.ctx)AU.eng.o.frequency.setTargetAtTime((V.kind==='bus'?38:30)+V.speed*(V.kind==='bus'?4:2),AU.ctx.currentTime,.1);
+ const info=$('veh').firstChild;if(info)info.textContent=`${Math.round(V.speed*3.6)} km/h | ${V.driving?'stop in '+Math.max(0,Math.round(V.target-V.dist))+' m':V.engine?'ENGINE ON':'ENGINE OFF'} | door ${V.door?'OPEN':'SHUT'}`;
+}
+function makeRoad(rail){
+ const len=40,parts=[];
+ for(let i=0;i<5;i++){const m=M_(b=>{b.floor(0,-1.15,-len/2,120,len,'dirt');
+   if(!rail){b.floor(0,-1.12,-len/2,13,len,'asphalt');for(let z=2;z<len;z+=6)b.box(0,-1.12,-z,.2,.02,2.5,'white',[.7,.6,.2]);lamp2(b,-7.5,-8,i%3===0);b.box(7,-1.1,-len/2,.3,.6,len*.7,'concrete')}
+   else{for(const x of[-1,1])b.box(x,-1.1,-len/2,.14,.14,len,'metal');for(let z=1;z<len;z+=2)b.box(0,-1.15,-z,3,.06,.5,'wood',[.5,.4,.3]);for(const x of[-7,7])b.box(x,-1.1,-12,.2,6,.2,'rust')}
+   ruins(b,-34,-13,-len,0,5,101+i);ruins(b,13,34,-len,0,5,203+i);
+   if(i%2)wreck(b,-10,-22,.4*i);else tank(b,11,-28,i)});
+  parts.push(add(m,0,0,-i*len,{shadow:false}))}
+ S.road={len,parts};
+}
+function lamp2(b,x,z,lit){b.box(x,-1.1,z,.14,5,.14,'metal',[.3,.3,.25]);b.box(x+.3,3.9,z,.7,.15,.25,'white',lit?[1,.8,.35]:[.15,.15,.12],lit?1:0)}
+
+/* ---------- JOB 1: NIGHT BUS 13 ---------- */
+const NIGHT={den:.035,fog:[.2,.15,.055],top:[.22,.17,.065],amb:[.26,.23,.16],sunC:[.3,.25,.13],sun:[.3,.8,.4]};
+function buildDepot(){
+ newScene(NIGHT);
+ const b=new Builder();b.floor(0,0,0,100,100,'concrete',[.75,.72,.6]);
+ wall(b,-16,-5,.5,40,4);wall(b,16,-5,.5,40,4);wall(b,0,14,32,.5,4);wall(b,-10,-25,12,.5,4);wall(b,10,-25,12,.5,4);
+ for(let i=0;i<8;i++)wall(b,-9+(i%4)*.9,4-Math.floor(i/4)*.5,.8,.45,.5,'dirt');
+ tank(b,9,0,.4);solid(9,0,3.5,5);tank(b,-9,-14,-.3);solid(-9,-14,3.5,5);
+ /* armoured bus exterior */
+ b.box(5,.6,-12,2.8,2.4,8,'metal',[.42,.45,.25]);solid(5,-12,3,8.2);for(let z=-15;z<-8;z+=1.5)b.box(3.57,1.9,z,.06,.6,1,'glass',[1,.9,.5],.15);for(const z of[-15,-9])for(const x of[3.7,6.3])b.box(x,0,z,.5,1,1,'asphalt',[.4,.4,.4]);b.box(3.55,.6,-8.9,.08,2,1.1,'metal',[.2,.22,.12]);
+ b.sign(3.52,2.75,-12,4,.45,'NIGHT BUS 13',-Math.PI/2,.5);b.sign(0,3.4,-24.6,7,1.1,'CHECKPOINT 9 - HUMANS ONLY',0,.5);
+ wall(b,-12,3,3,3,2.6,'brick');b.sign(-10.4,2,3,2,.5,'ARMOURY',Math.PI/2);for(const[x,z]of[[-6,-6],[10,8],[-13,-20],[12,-20]])lamp(b,x,z,true);
+ const m=b.build();S.all.push(m);S.objs.push(obj(m));
+ light(-6,3.8,-6,[1,.75,.3],2);light(2.5,2.5,-9,[1,.85,.5],1.6);light(10,3.8,8,[1,.7,.3],1.4);light(0,3.5,-23,[1,.2,.1],1.5);
+ const w=new Builder();w.floor(-1,.012,-4,7,6,'white',[.3,.28,.15]);const wm=w.build();S.all.push(wm);S.water.push(obj(wm));
+ figure(-13,-22,{shirt:[.25,.28,.12],cap:[.2,.25,.1],ry:.6});figure(13,-22,{shirt:[.25,.28,.12],cap:[.2,.25,.1],ry:-.6});
+}
+async function job1(step){
+ title('JOB 1: NIGHT BUS 13');
+ if(step===0){
+  save(1,0);buildDepot();teleport(0,9,0);unfade();
+  const ramesh=figure(1.8,-7.5,{shirt:[.5,.4,.2],hair:[.6,.6,.6],h:.96});
+  await use(1.8,1.4,-7.5,'Talk to Ramesh','Find Ramesh, the old driver, beside the bus');
+  await talk([['RAMESH','Captain Rathore. I have driven route 13 for eleven months. Three of my relief drivers are gone.'],
+   ['RAMESH','Stations, one, two, three. People wait there. Some are not people. Every one of them you CHECK.'],
+   ['RAMESH','Look, listen, watch how they move, then the UV lamp and the heat gun. One strange sign can be a tired human. Two or more: shut the door.'],
+   ['ARJUN','And if I am wrong?'],['RAMESH','Wrong one way, a person dies in the fog. Wrong the other way, all of us die.']]);
+  await use(3.4,1.3,-8.9,'Board the bus','Board Night Bus 13');AU.door();
+  await card('Ramesh takes the seat behind you.\n"Panel first. Road later."',1.5);
+ }
+ busInterior(step);
+}
+async function busInterior(step){
+ newScene(Object.assign({},NIGHT,{bounds:true}));vehicle('bus');makeRoad(false);
+ let sign,ahead;
+ const b=new Builder();
+ /* cabin: front windscreen at -z, passenger door front left */
+ b.floor(0,0,1.5,3.2,8,'metal',[.45,.45,.38]);b.box(0,2.45,1.5,3.3,.1,8.1,'metal',[.4,.42,.3]);
+ for(const x of[-1.6,1.6]){b.box(x,0,2.6,.1,1.1,5.8,'metal',[.42,.45,.25]);b.box(x,2,1.5,.1,.45,8,'metal',[.42,.45,.25]);for(let z=-.3;z<6;z+=1.5)b.box(x,1.1,z,.1,.9,.14,'metal',[.3,.32,.18])}
+ b.box(1.6,0,-1.4,.1,1.1,2.2,'metal',[.42,.45,.25]);b.box(-1.6,0,-.7,.1,2,.2,'metal');b.box(-1.6,0,-2.5,.1,2,.2,'metal');
+ b.box(0,0,-2.6,3.2,1,.3,'metal',[.3,.32,.2]);b.box(0,2.05,-2.6,3.2,.4,.15,'metal',[.3,.32,.2]);for(const x of[-1.55,-.2,1.55])b.box(x,1,-2.6,.08,1.1,.08,'metal',[.2,.2,.15]);
+ b.box(.55,.98,-2.3,1.4,.12,.4,'metal',[.18,.18,.14]);for(let i=0;i<7;i++)b.box(.05+i*.17,1.1,-2.2,.07,.035,.07,'white',i%3?[.95,.7,.1]:[.9,.15,.1],.8);
+ b.box(.6,.5,5.5,3.2,2,.1,'metal',[.35,.37,.22]);
+ for(let z=.6;z<5;z+=1.1)for(const x of[-1.05,1.05]){b.box(x,0,z,.9,.5,.55,'cloth',[.35,.25,.18]);b.box(x,.5,z+.25,.9,.6,.12,'cloth',[.35,.25,.18])}
+ b.sign(0,2.2,-2.48,1.6,.25,'ONLY HUMANS GET IN',0,.4);
+ const m=b.build();S.all.push(m);S.objs.push(obj(m,0,0,0,{shadow:false}));
+ const doorObj=add(M_(d=>{d.box(0,0,0,.08,2,1.6,'metal',[.3,.33,.18]);d.box(0,1.2,0,.1,.6,1,'glass',[.8,.9,.9])}),-1.62,0,-1.6,{shadow:false});
+ /* station, only visible when near */
+ S.stop=[];
+ const st=add(M_(s=>{s.floor(-4.6,-1.08,-1.5,5,9,'concrete');s.box(-6.8,-1.1,-1.5,.2,3.2,6,'rust');s.box(-5.8,2.1,-1.5,2.4,.15,6.4,'rust');for(const z of[-4.3,1.3])s.box(-4.8,-1.1,z,.14,3.2,.14,'metal');s.box(-6.4,-1.1,-1.5,.6,.5,3,'wood');s.sign(-6.65,1.3,-1.5,3,.6,'BUS STATION',Math.PI/2,.4)}),0,0,0);
+ st.bx=0;st.bz=0;st.visible=false;S.stop.push(st);
+ const stLight=light(-4,1.8,-1.5,[1,.7,.3],0);
+ const head=light(0,.8,-9,[1,.85,.55],0),cabin=light(0,2.2,1,[1,.7,.3],.75),dash=light(.6,1.3,-2,[1,.5,.1],.35);
+ const rameshFig=figure(-.95,1.7,{shirt:[.5,.4,.2],hair:[.6,.6,.6],h:.72,ry:Math.PI});rameshFig.y=.1;
+ S.update=()=>{doorObj.z=V.door?.0:-1.6;head.i=V.lights?3.2:0;stLight.i=st.visible?1.8:0;S.den=V.lights?(G.flags.fogbank?.075:.034):(G.flags.fogbank?.1:.055)};
+ const seat=()=>sit(.6,1.6,-1.2,0);
+ seat();
+ const setDoor=o=>{if(V.door===o)return;V.door=o;AU.door();V.btn.door.textContent=o?'DOOR: OPEN':'DOOR: SHUT'};
+ let onDoor=null,onAlarm=null;
+ vehButtons([
+  ['engine','ENGINE',()=>{V.engine=!V.engine;AU.noise(.8,300,.4)}],
+  ['door','DOOR: SHUT',()=>{if(V.speed>1){note('Door is interlocked while moving.');return}setDoor(!V.door);if(onDoor)onDoor(V.door)}],
+  ['lights','LIGHTS',b=>{V.lights=!V.lights;b.textContent=V.lights?'LIGHTS ON':'LIGHTS OFF'}],
+  ['radio','RADIO',()=>{V.radio=!V.radio;AU.set('stat',V.radio?.012:0);AU.radio();if(V.radio)note('Radio: '+(G.flags.radioLine||'...checkpoint nine, carrier wave only...'),5)}],
+  ['cam','CAMERA',b=>{G.cctv=!G.cctv;b.classList.toggle('on',G.cctv)}],
+  ['alarm','SHOCK HULL',()=>{if(G.time<V.cooldown){note('Capacitor recharging');return}V.cooldown=G.time+6;AU.alarm();G.shake=.4;const l=light(-3,1,0,[.4,.6,1],4);sleep(.6).then(()=>l.on=false);if(onAlarm)onAlarm()}]
+ ]);
+ S.cctvView={x:-4.5,y:2.6,z:4,yaw:-.8,pitch:-.35};
+ unfade();
+ const riders=[];
+ const seatRider=(o,i)=>{const f=figure([-1.05,1.05,1.05][i],[2.6,1.6,3.7][i],Object.assign({},o,{ry:Math.PI,h:.72}));f.y=.08;riders[i]=f;return f};
+
+ if(step===0){
+  G.flags.seats=[];G.flags.radioLine='';
+  await say('RAMESH','Engine first. The big switch.');await press('engine','Start the ENGINE');
+  await press('lights','Switch on the headLIGHTS');await press('radio','Switch on the RADIO');
+  await talk([['RADIO','Route thirteen, this is Checkpoint Nine. Three stops. Fog rising past the flyover. Trust your eyes, then distrust them.']]);
+  await press('cam','Check the CAMERA');await sleep(.5);await press('cam','Close the CAMERA view');
+  await press('door','Open the DOOR');await sleep(.7);await press('door','Shut the DOOR');
+  await press('alarm','Test the emergency SHOCK HULL');
+  await say('RAMESH','Good. The route is in her memory. She drives and stops herself. You watch the doors.');
+ }else{V.engine=true;V.lights=true;V.btn.lights.textContent='LIGHTS ON';(G.flags.seats||[]).forEach((o,i)=>o&&seatRider(o,i))}
+
+ const PAX=[
+  [{name:'SUNITA DEVI',role:'schoolteacher',pitch:250,line:'Please. I have been walking since noon. My hands will not stop shaking.',monster:false,look:{shirt:[.55,.2,.3]},
+    tests:['Torn sari, mud to the knees. Eyes red from crying.','An ordinary, cracked voice. She names her school without pausing.','Hands shake. She keeps looking behind her, not at you.','Nothing glows. A normal shadow on the step.','36.9°C. Human range.']},
+   {name:'MAN IN A RAINCOAT',role:'no papers',pitch:120,line:'It is cold. Let me in. It is cold. Let me in.',monster:true,look:{shirt:[.45,.4,.12],arm:1.35},
+    tests:['His coat is dry, although it has been drizzling. His arms reach past his knees.','The same sentence twice, with the same breath in the same place.','He has not blinked once.','Under UV his eyes burn yellow.','21.4°C. The temperature of the air.']}],
+  [{name:'FAIZ',role:'mechanic, bandaged arm',pitch:140,line:'Dog bite. A real dog. Do not look at me like that, brother.',monster:false,look:{shirt:[.2,.25,.4]},moral:true,
+    tests:['A dirty bandage, soaked through. He is sweating badly.','Slurred, angry, afraid. He swears in two languages.','Sways on his feet. Will not let you touch the arm.','The wound glows faintly. The eyes do not.','39.6°C. A high fever.']},
+   {name:'LITTLE OLD LADY',role:'carrying a tiffin box',pitch:300,line:'Beta, I made you parathas. You must be so hungry, Arjun.',monster:true,look:{shirt:[.75,.7,.55],hair:[.8,.8,.8],h:.85},
+    tests:['Neat white hair. Spotless sandals on a mud road.','Sweet voice. A second, lower voice follows a moment behind. You never told her your name.','Smiles without moving her eyes.','Under UV her shadow has too many fingers.','36.5°C. Perfectly normal. Too perfectly.']}],
+  [{name:'KABIR',role:'ex-soldier',pitch:105,line:'Captain? Rathore? You flew the LANTERN mission. Open up, sir.',monster:false,look:{shirt:[.25,.3,.14],cap:[.2,.24,.1]},
+    tests:['Old army fatigues, unit patch cut off. Scar across one eye.','Flat, tired, precise. Soldier\'s habits.','Stands very still and watches the dark for you.','Nothing glows.','36.2°C. Human.']}]
+ ];
+ const LABELS=['LOOK','LISTEN','WATCH','UV LAMP','HEAT GUN'];
+ const distances=[260,300,320];
+ for(let s=Math.max(0,step-1);step<4&&s<3;s++){
+  if(s===2){G.flags.fogbank=1;AU.growl(.1)}
+  await driveTo(distances[s],`Station ${s+1}`);
+  objective('Open the door and inspect who is waiting');await press('door',`Station ${s+1}: open the DOOR`);
+  for(const p of PAX[s]){
+   const f=figure(-2.9,-1.4,Object.assign({ry:Math.PI/2},p.look));f.y=-1.05;f.want=true;S.stop.push({figure:f});f.uv=true;
+   if(p.monster){f.twitch=.25}
+   sit(.3,1.6,-1.5,Math.PI/2);objective('Inspect '+p.name+'. Use your tools, then decide');
+   const d=await inspect(p,f,p.tests.map((t,i)=>[LABELS[i],t,i===1?()=>AU.voice(p.pitch,p.monster):i===3?uvFlash(f):null]),[['LET IN','in'],['SHUT THE DOOR','out',true]]);
+   seat();
+   if(d==='in'&&p.monster){f.parts[1].mesh=monsterFig(99,99).parts[1].mesh;f.x=-1.3;f.twitch=1;f.h=1.3;AU.growl(.4);await say('','Its jaw opens sideways. You and Ramesh fight it out of the door with a fire axe.');hurt(1);if(G.hp<=0)return;pay(-100,'Damage to Corps property');G.flags.scratch=1;decide(p.name,-1,2);await say('ARJUN','A scratch on my wrist. It is nothing. It does not even bleed.')}
+   else if(d==='in'){const slot=G.flags.seats.filter(Boolean).length;const o={shirt:p.look.shirt,cap:p.look.cap,hair:p.look.hair};G.flags.seats[slot]=o;seatRider(o,slot);G.flags[p.name]='in';decide(p.name,2,0);pay(50,'Survivor boarded')}
+   else{setDoor(false);G.flags[p.name]='out';if(!p.monster)decide(p.name,-2,1);AU.knock();
+    if(p.monster){await say('','It slams both palms on the door. Then it walks into the dark on all fours.');pay(40,'Threat denied');decide(p.name,0,0)}
+    else await say('',p.moral?'"It was a DOG!" Faiz shouts. You watch him grow small in the mirror.':'A human being, left in the fog. Ramesh says nothing for a long time.');
+    setDoor(true)}
+   f.want=false;f.visible=false;
+  }
+  setDoor(false);
+  if(s===0){
+   G.flags.radioLine='…thirteen… do not… the driver… ssshhh…';
+   await driveTo(90,'the flyover');G.glitch=.5;AU.knock();G.shake=.5;alertMsg('IMPACT ON LEFT HULL — vehicle stopped');
+   objective('Something is knocking. Look with CAMERA, then SHOCK HULL');
+   const th=monsterFig(-2.3,2);th.y=-1.05;th.ry=Math.PI/2;
+   await new Promise(res=>onAlarm=res);onAlarm=null;AU.growl(.2);th.visible=false;G.glitch=0;if(G.cctv)V.btn.cam.click();
+   await say('RAMESH','They knock because someone once taught them that we open.');
+  }
+  if(s===1){
+   await driveTo(110,'the burnt bridge');G.glitch=.9;AU.set('stat',.05);cabin.i=0;dash.i=0;AU.boom();await sleep(1.4);
+   const gone=riders.findIndex(r=>r&&r.visible);if(gone>=0){riders[gone].visible=false;G.flags.seats[gone]=null}
+   cabin.i=.75;dash.i=.35;G.glitch=0;AU.set('stat',V.radio?.012:0);
+   alertMsg(gone>=0?'PASSENGER COUNT MISMATCH':'UNKNOWN WEIGHT ON ROOF',5);
+   await say('',gone>=0?'The lights return. One seat is empty. The door never opened. The window is shut from the inside.':'The lights return. Something heavy walks the length of the roof and steps off.');
+   G.flags.radioLine='Route 13, confirm driver name. Our file says RAMESH died in February.';
+   const who=riders.find(r=>r&&r.visible);
+   await say(who?'PASSENGER':'RADIO',who?'(whispering) Captain. Your old driver. Look at the mirror. Why does he not have a reflection when the lights flicker?':G.flags.radioLine);
+   const c=await choose('RAMESH','"You heard something about me. Ask it, Captain."',['Put the heat gun on Ramesh','Trust him and drive']);
+   if(c===0){G.flags.checkedRamesh=1;decide('ramesh',0,0);await say('RAMESH','33.1°C. Low, but I am old. "Good," he says. "Never stop checking. Even me. Even yourself."')}
+   else{decide('ramesh',1,0);G.flags.tape=1;recalc();await say('RAMESH','He nods, and presses a small tape into your palm. "For when you cannot trust your own voice," he says.');give('Unlabelled cassette')}
+  }
+  save(1,s+2);
+ }
+ G.flags.fogbank=1;
+ /* monster rush in the fog */
+ await driveTo(140,'the last checkpoint');
+ setDoor(true);alertMsg('DOOR FAULT — FORCED OPEN',5);AU.alarm();
+ const rush=monsterFig(-9,-1.4);rush.y=-1.05;rush.ry=Math.PI/2;sit(.3,1.6,-1.5,Math.PI/2);
+ objective('SHUT THE DOOR! NOW!');
+ let t0=G.time,shut=false;onDoor=o=>{if(!o)shut=true};
+ await until(()=>{const k=(G.time-t0)/7;rush.x=-9+Math.min(1,k)*7.2;G.shake=Math.max(G.shake,k*.15);return shut||k>=1});
+ onDoor=null;
+ if(!shut){die('The door stayed open one second too long.');return}
+ AU.knock();AU.growl(.35);G.shake=1;rush.x=-2.2;await sleep(1.2);rush.visible=false;seat();
+ G.flags.fogbank=0;
+ await say('','Checkpoint floodlights. Soldiers count your passengers twice. When you look back, Ramesh\'s seat holds only a folded uniform.');
+  if(!G.flags.tape){const c=await choose('','Something square sits in the pocket of the folded uniform.',['Look in the pocket','Salute, and leave it be']);if(c===0){G.flags.tape=1;give('Unlabelled cassette')}}
+ if(G.flags.tape){const c=await choose('SERGEANT','"All recordings from the route are handed in, Captain. There is three hundred in it for you."',['Hand it over','"Nothing on it works." Keep it']);if(c===0){G.flags.tape=0;G.inv=G.inv.filter(i=>i!=='Unlabelled cassette');pay(300,'Recording surrendered');decide('tape',0,1)}else decide('tape',1,0)}
+ recalc();
+ pay(600,'Route 13 completed');G.hp=3;AU.set('stat',0);AU.set('eng',0);
+ message('UNKNOWN','You drive well, pilot. Tonight you will carry richer meat. Sleep. — M');
+ await card('"You drive well, pilot."\n\nJOB 1 COMPLETE',3);
+ job2(0);
+}
+</script>
+<script>
+'use strict';
+/* ---------- JOB 2: THE SOVEREIGN EXPRESS ---------- */
+function ticket(extra,name,id){const c=document.createElement('canvas');c.id='tkt';c.width=c.height=25;const g=c.getContext('2d');R(g,'#fff',0,0,25,25);let h=7;for(const ch of name+id)h=(h*31+ch.charCodeAt(0))%2147483647;for(let y=1;y<24;y++)for(let x=1;x<24;x++){h=(h*16807)%2147483647;if(h&1024)R(g,'#111',x,y,1,1)}for(const[x,y]of[[1,1],[17,1],[1,17]]){R(g,'#111',x,y,7,7);R(g,'#fff',x+1,y+1,5,5);R(g,'#111',x+2,y+2,3,3)}c.style.width=c.style.height='74px';extra.innerHTML='';extra.appendChild(c)}
+async function job2(step){
+ title('JOB 2: THE SOVEREIGN EXPRESS');
+ if(step===0){
+  save(2,0);buildApartment(true);teleport(-1.7,-2,-2.2,-.1);unfade();
+  await say('','2:13 a.m. Your phone is ringing under the mattress.');
+  await offer('TRANSFER ORDER','Captain Rathore is transferred to THE SOVEREIGN EXPRESS. Passengers of consequence. ₹2,000. Refusal is noted.');
+  await say('ARJUN','I never applied. Who moved me?');
+  await use(1.7,1.2,3.8,'Leave for the railway station','Leave the apartment');AU.door();
+  await card('MILITARY RAILWAY STATION\n3:30 a.m.',2);
+  save(2,1);step=1;
+ }
+ if(step<=1){save(2,1);station()}else aboard(step);
+}
+async function station(){
+ newScene(Object.assign({},NIGHT,{fog:[.24,.18,.06],den:.03}));
+ const b=new Builder();b.floor(0,0,0,100,100,'tile',[.7,.66,.5]);
+ /* train */
+ for(let z=-34;z<20;z+=13){b.box(-8,.9,z,3.4,3,12.4,'metal',[.24,.2,.12]);b.box(-6.27,1.1,z,.04,.18,12.4,'gold');b.box(-6.27,3.4,z,.04,.12,12.4,'gold');for(let k=-5;k<=5;k+=2)b.box(-6.26,2,z+k,.05,.9,1.3,'glass',[2,1.5,.6],.35);for(const k of[-4,4])b.box(-8,0,z+k,3,.9,2,'asphalt',[.3,.3,.3])}
+ b.box(-6.22,.9,-4,.08,2.4,1.5,'gold');solid(-8,0,3.6,80);
+ b.sign(-6.15,3.7,-4,4.5,.55,'THE SOVEREIGN EXPRESS',Math.PI/2,.6);
+ wall(b,10,-5,.5,50,5,'brick');wall(b,2,16,20,.5,4);wall(b,2,-26,20,.5,4);
+ for(let z=-22;z<14;z+=9){b.box(5,0,z,.4,5,.4,'metal',[.35,.35,.25]);solid(5,z,.4,.4);lamp(b,-4.5,z+4,true)}
+ b.box(1,5,-5,14,.2,36,'rust',[.6,.55,.4]);
+ wall(b,6.5,-1,1.6,3,1,'wood');b.sign(5.65,1.3,-1,2.4,.4,'TICKET CHECK',-Math.PI/2,.3);
+ const m=b.build();S.all.push(m);S.objs.push(obj(m));
+ light(-4,3,-4,[1,.75,.3],2.2);light(-4.5,3.8,5,[1,.7,.3],1.5);light(3,4,-12,[1,.7,.3],1.5);light(2,3,6,[.8,.8,.6],1);
+ const driver=figure(-4.5,4,{shirt:[.12,.14,.25],cap:[.6,.45,.1],hair:[.7,.7,.7],ry:.6});
+ teleport(0,12,.2);unfade();
+ await use(-4.5,1.4,4,'Talk to the old driver','Report to the old train driver');
+ await talk([['DRIVER THOMAS','You are the replacement. Good. The people boarding paid more for one seat than you will see in your life.'],
+  ['DRIVER THOMAS','Scan every ticket on their phone. The database shows who bought it. The AI camera smells infection, but it was built in a hurry. It lies sometimes.'],
+  ['DRIVER THOMAS','Unpaid or borrowed tickets stay on the platform. Confirmed infection, the turret burns it. The army says burn. I say be sure.']]);
+ give('Digital ticket scanner');
+ if(G.flags.FAIZ==='in')await say('RADIO','...Camp Four medical. The dog-bite man from route thirteen still shows no fever. We cannot explain it...');
+ else if(G.flags.FAIZ==='out')await say('RADIO','...patrol found a bandaged arm near station two. Only the arm...');
+ if(G.h.humanity_score<0)await say('DRIVER THOMAS','They talk about you already. The captain who keeps his door shut. These people will like that.');
+ const PAX=[
+  {name:'MR. MALHOTRA',role:'arms dealer',pitch:110,line:'Do you know who I am? I bought this railway. Move.',ok:true,
+   tk:'PNR SX-001 | Coach A | PAID ₹4,00,000',db:'V. Malhotra, 58. Photo matches.',ai:'CLEAR 98%',q:'"My wife? Left her in the city. There was one seat." No shame at all.',look:{shirt:[.12,.12,.14],coat:[.15,.14,.16]}},
+  {name:'PRIYA SHAH',role:'heiress',pitch:270,line:'Sorry, I cannot stop coughing. It is the dust. Please do not leave me.',ok:true,
+   tk:'PNR SX-002 | Coach A | PAID',db:'P. Shah, 24. Photo matches. Asthma on record.',ai:'WARNING: INFECTION 61%',q:'"Inhaler. See? My father is waiting at the coast." She cries.',look:{shirt:[.6,.3,.35]}},
+  {name:'“MR. D\'SOUZA”',role:'banker',pitch:135,line:'Good evening. Here is my ticket. Everything is in order.',ok:false,why:'He bought nothing. The real D\'Souza is 70 and was found dead on Tuesday.',
+   tk:'PNR SX-003 | Coach B | PAID',db:'R. D\'Souza, AGE 70, wheelchair user. PHOTO DOES NOT MATCH.',ai:'CLEAR 99%',q:'"My age? Thirty-one. No, seventy. What would you like it to be?"',monster:true,look:{shirt:[.2,.2,.3],coat:[.1,.1,.18]}},
+  {name:'ROHAN MEHTA',role:'out-of-luck trader',pitch:160,line:'The payment is processing, I swear. Networks are bad.',ok:false,why:'No payment. Human, desperate, and not on the list.',
+   tk:'PNR SX-004 | Coach C | PAYMENT FAILED',db:'R. Mehta, 36. Photo matches. Accounts frozen.',ai:'CLEAR 97%',q:'"I have a daughter at the coast. Take my watch. Take it."',look:{shirt:[.4,.4,.45]}},
+  {name:'THE WOMAN IN WHITE',role:'ticket paid by ARMY HQ',pitch:220,line:'Captain Rathore. You still have the dog tag. Good.',ok:true,
+   tk:'PNR SX-000 | Coach 0 | PAID: PROJECT LANTERN',db:'RECORD SEALED. Clearance: LANTERN. Photo matches.',ai:'NO HEAT SIGNATURE / ERROR',q:'"Am I human? More than the man who opened the gate."',look:{shirt:[.8,.8,.75],coat:[.85,.85,.8],hair:[.05,.05,.05]}}
+ ];
+ await use(-5.8,1.4,-4,'Begin passenger check','Stand at the train door and check passengers',3);
+ for(const p of PAX){
+  teleport(-2.2,-4,Math.PI/2);G.lockLook=false;
+  const f=figure(-4.7,-4,Object.assign({ry:Math.PI/2},p.look));f.uv=true;if(p.monster)f.twitch=.2;
+  const d=await inspect(p,f,[
+   ['SCAN TICKET',p.tk,x=>{AU.beep(!/FAILED/.test(p.tk));ticket(x,p.name,p.tk)}],
+   ['DATABASE',p.db],['AI CAMERA',p.ai,()=>AU.beep(/CLEAR/.test(p.ai))],['QUESTION',p.q,()=>AU.voice(p.pitch,p.monster)],
+   ['UV LAMP',p.monster?'His eyes flare yellow under the lamp.':'Nothing glows.',uvFlash(f)]
+  ],[['BOARD','in'],['DENY','out',true],['PURGE','burn',true]]);
+  const key='t:'+p.name;
+  if(d==='burn'&&!p.monster){G.flags.burned=1;decide(key,-3,2)}else if(p.monster)decide(key,d==='burn'?1:0,d==='in'?2:0);else if(d==='in')decide(key,p.ok?1:2,0);else decide(key,p.ok?-2:-1,p.ok?1:0);
+  G.flags[p.name]=d;
+  if(d==='burn'){const l=light(f.x,1.5,f.z,[1,.4,.1],5);AU.boom();G.shake=.6;await sleep(.8);l.on=false;f.visible=false;
+   if(p.monster){pay(150,'Confirmed infection destroyed')}else{await say('','The turret does not ask twice. What is left on the platform is very clearly human.');pay(-300,'Wrongful purge')}}
+  else if(d==='in'){f.visible=false;AU.door();if(p.monster){await say('','He steps aboard. In the reflection of the door, his head is facing the wrong way.');G.flags.stowaway=1}else if(!p.ok){pay(-150,'Fare missing from manifest');G.flags.mehta=1}else pay(60,'Passenger verified')}
+  else{f.visible=false;if(p.monster){await say('','"Another door, then," he says pleasantly, and walks under the train.');G.flags.stowaway=1}else if(p.ok){pay(-150,'Complaint from a valued passenger')}else{pay(60,'Manifest protected');await say('',p.why)}}
+ }
+ await say('DRIVER THOMAS','That is the manifest. Board. We leave before the fog finds the engine.');
+ await use(-5.8,1.4,-4,'Board the train','Board the Sovereign Express',3);AU.door();
+ save(2,2);aboard(2);
+}
+/* train interior: a single long carriage. z: engine -30 ... dining, bar, security, coach +26 */
+async function aboard(step){
+ newScene(Object.assign({},NIGHT,{amb:[.34,.27,.18],den:.022}));vehicle('train');makeRoad(true);
+ const b=new Builder();
+ b.floor(0,0,-2,5,58,'carpet');b.box(0,3,-2,5.2,.12,58,'wood',[.5,.4,.3]);
+ for(const x of[-2.55,2.55]){b.box(x,0,-2,.12,1.1,58,'wood',[.7,.5,.35]);b.box(x,2.3,-2,.12,.7,58,'wood',[.7,.5,.35]);for(let z=-30;z<=27;z+=3)b.box(x,1.1,z,.14,1.2,.5,'gold');solid(x,-2,.2,58)}
+ wall(b,0,27,5,.2,3,'wood');wall(b,0,-31,5,.2,1,'metal');b.box(0,2.4,-31,5,.6,.2,'metal');for(const x of[-2.4,0,2.4])b.box(x,1,-31,.12,1.4,.12,'metal');
+ for(const z of[-22,-10,2,14]){wall(b,-1.65,z,1.7,.2,3,'gold',[.7,.6,.4]);wall(b,1.65,z,1.7,.2,3,'gold',[.7,.6,.4]);b.box(0,2.45,z,1.6,.55,.2,'gold')}
+ b.sign(0,2.7,-9.88,1.5,.3,'SECURITY / ENGINE',0,.5);b.sign(0,2.7,2.12,1.5,.3,'THE BAR',0,.5);b.sign(0,2.7,14.12,1.5,.3,'ROYAL DINING',0,.5);b.sign(0,2.7,-21.88,1.5,.3,'ENGINE ROOM',0,.5);
+ /* coach A: rear */
+ for(const z of[17,20,23])for(const x of[-1.8,1.8]){wall(b,x,z,1.2,.9,.55,'cloth',[.45,.1,.12]);b.box(x,.55,z+.4,1.2,.8,.18,'cloth',[.45,.1,.12])}
+ /* dining */
+ for(const z of[5,10])for(const x of[-1.7,1.7]){wall(b,x,z,1.1,1.1,.8,'cloth',[.9,.88,.8]);b.box(x,.8,z,.1,.25,.1,'gold');b.box(x,1.05,z,.07,.1,.07,'white',[1,.7,.2],1)}
+ /* bar */
+ wall(b,1.8,-4,.9,5,1.1,'wood',[.6,.4,.25]);for(let i=0;i<12;i++)b.box(2.35,1.4+(i%2)*.4,-6+i*.36,.12,.3,.12,'glass',i%3?[1,2,1]:[2.5,1,.5],.3);
+ /* security */
+ wall(b,-1.9,-16,.8,4,.9,'metal');for(let i=0;i<4;i++)b.sign(-2.44,1.6+(i%2)*.55,-17+Math.floor(i/2)*1.6,1.3,.45,'CAM '+(i+1)+' LIVE',Math.PI/2,.8,'#4f8','#021');
+ b.box(1.9,0,-16,.7,1.2,.7,'metal',[.7,.2,.15]);
+ /* engine room */
+ wall(b,-1.5,-28,1.6,3,1.3,'rust');wall(b,1.6,-28,1.4,3,1.1,'metal');for(let i=0;i<6;i++)b.box(1.2+i%3*.35,1.1,-27-Math.floor(i/3)*.5,.12,.08,.12,'white',i%2?[1,.7,.1]:[.2,1,.4],1);
+ const m=b.build();S.all.push(m);S.objs.push(obj(m,0,0,0,{shadow:false}));
+ S.road.parts.forEach(p=>p.y=0);
+ const ls=[light(0,2.8,20,[1,.7,.35],1),light(0,2.8,8,[1,.75,.4],1.1),light(0,2.8,-4,[1,.5,.25],.8),light(0,2.8,-16,[.4,.9,.6],.8),light(0,2.8,-27,[1,.6,.2],1)];
+ /* passengers */
+ figure(-1.8,18.3,{shirt:[.12,.12,.14],coat:[.15,.14,.16],ry:Math.PI});const priya=figure(1.8,19.3,{shirt:[.6,.3,.35],ry:Math.PI,h:.9});
+ const drunk=figure(.8,-2.5,{shirt:[.5,.45,.3],coat:[.4,.3,.15],ry:-1.6});drunk.twitch=.35;
+ figure(-1.7,6.4,{shirt:[.2,.35,.3],ry:Math.PI});const white=figure(-1.7,-6,{shirt:[.8,.8,.75],coat:[.85,.85,.8],ry:1.2});
+ const bartender=figure(2.2,-3,{shirt:[.05,.05,.05],ry:-1.6});
+ const F=G.flags;priya.visible=!F['PRIYA SHAH']||F['PRIYA SHAH']==='in';if(F['THE WOMAN IN WHITE']&&F['THE WOMAN IN WHITE']!=='in')white.visible=false;F.outbreak=0;F.uncoupled=0;recalc();
+ S.update=()=>{};
+ if(G.flags.stowaway===undefined)G.flags.stowaway=0;
+ teleport(0,12,0);unfade();
+ await use(-1.5,1.2,-28,'Release brakes and start the engine','Go forward to the ENGINE ROOM and start the train',2.8);
+ V.engine=true;V.auto=true;AU.boom();note('The Sovereign Express is moving. Next halt: the coast.');
+ figure(1.3,-25,{shirt:[.12,.14,.25],cap:[.6,.45,.1],hair:[.7,.7,.7],ry:2.6});
+ await talk([['DRIVER THOMAS','She runs herself now. Walk the coaches. Royal dining, bar, everything. Come to the security room when you are done.']]);
+ /* investigate */
+ let seen=0;const need=3;
+ const probe=(x,y,z,label,fn)=>spot(x,y,z,label,async it=>{it.on=false;await fn();seen++;if(seen<need)objective(`Walk the coaches. Passengers investigated: ${seen}/${need}`)});
+ objective(`Walk the coaches. Passengers investigated: 0/${need}`);
+ probe(1.8,1.3,19.3,priya.visible?'Check on Priya':'Check the empty seat',async()=>{if(!priya.visible){await say('','Her inhaler lies on the floor. Outside the window, someone is still running beside the train.');return}await talk([['PRIYA','Coach A smells of wet earth. Someone keeps trying the handle of the washroom from the INSIDE. It is empty. I checked.']])});
+ probe(.8,1.4,-2.5,'Investigate the shaking man at the bar',async()=>{const c=await choose('DRUNK INDUSTRIALIST','He jerks, gags and speaks to nobody. "They signed it! The generals signed! We PAID for the gate!"',['Scan him','Restrain him','PURGE him']);if(c===2){AU.boom();drunk.visible=false;G.flags.burned=1;decide('drunk',-3,2);pay(-300,'He was only drunk');await say('','Thirty-seven degrees, and cooling.')}else{decide('drunk',c===0?1:0,0)}if(c!==2)await say('ARJUN','36.8°C. Red blood. Very drunk, very guilty, completely human. But what did he pay for?')});
+ probe(-1.7,1.4,-6,'Question the woman in white',async()=>{if(!white.visible){await say('','Her seat is empty, and warm.');return}await talk([['WOMAN IN WHITE','Project LANTERN. The army opened a door to the fourth dimension to find a weapon. A pilot flew through first.'],['ARJUN','I do not remember that flight.'],['WOMAN IN WHITE','No. Something had to be left behind to make room for what came back. The infection is not a disease, Captain. It is an invitation.']]);G.flags.log=1;give('LANTERN flight log, page 1')});
+ await until(()=>seen>=need);
+ await use(-1.9,1.3,-16,'Watch the security monitors','Go to the SECURITY ROOM monitors',2.8);
+ const thing=monsterFig(0,19);thing.ry=Math.PI;thing.h=1.1;thing.visible=true;
+ G.cctv=true;S.cctvView={x:2,y:2.8,z:25.5,yaw:-.1,pitch:-.25};G.glitch=.3;S.seated='cam';AU.alarm();
+ await say('AI CAMERA',G.flags.stowaway?'WARNING. Coach A. Heat: none. It is wearing a banker\'s coat.':'WARNING. Coach A washroom. Something that bought no ticket.');
+ G.cctv=false;G.glitch=0;S.seated=null;
+ alertMsg('INFECTION IN COACH A',6);
+ await use(1.9,1.2,-16,'Pull EMERGENCY LOCKDOWN','Seal the coach: pull the red LOCKDOWN lever',2.8);
+ AU.door();AU.alarm();ls[0].c=[1,.1,.05];
+ await say('SECURITY SYSTEM','LOCKDOWN. Coach A sealed. Turret armed. Manual confirmation required: verify the target in person with a scan.');
+ const how=await choose('SECURITY SYSTEM','Coach A is sealed. Select procedure.',['Verify in person, then fire','Uncouple Coach A and everyone in it','Leave it sealed for the soldiers at the coast']);
+ if(how===0){
+ /* in person */
+ const decoy=figure(1,21,{shirt:[.4,.4,.45],ry:0,h:.9});thing.x=-.9;thing.z=21;
+ objective('Go to Coach A. Scan BOTH figures before you fire',[0,1.5,16]);
+ let marked=null,scans=0;
+ const done=new Promise(res=>{
+  const mk=(f,bad)=>spot(f.x,1.4,f.z,'Scan this figure',async it=>{it.on=false;AU.beep(!bad);scans++;
+   const c=await choose('SCANNER',bad?'Surface 19°C. Pulse: two, out of step. Voice sample: borrowed.':'Surface 37.4°C. Pulse 132. Terrified.',['MARK FOR TURRET','Leave it']);
+   if(c===0){marked=bad?'thing':'decoy';res()}else if(scans>=2){scans=0;S.its.forEach(i=>{if(i.label==='Scan this figure')i.on=false});mk(thing,true);mk(decoy,false)}},3);
+  mk(thing,true);mk(decoy,false)});
+ await done;S.its.forEach(i=>i.on=false);
+ const tgt=marked==='thing'?thing:decoy,fire=light(tgt.x,1.6,tgt.z,[1,.45,.1],6);AU.boom();G.shake=1;await sleep(.9);tgt.visible=false;fire.on=false;
+ if(marked==='decoy'){G.flags.killed=(G.flags.killed||0)+1;await say('','The turret burns a frightened man. Behind you, the other one smiles.');thing.x=cam.x;thing.z=cam.z+1.2;AU.growl(.4);hurt(2);if(G.hp<=0)return;thing.visible=false;await say('','You drive your knife into it until the turret finds its second target.')}
+ else{pay(300,'Infection destroyed');await say('',decoy.visible?'The real passenger stops screaming and begins to thank you.':'Done.')}
+ decide('coach',marked==='thing'?1:-2,marked==='thing'?0:2);if(marked==='decoy'){G.flags.outbreak=1;G.flags.burned=1}
+ }else if(how===1){AU.boom();G.shake=1.2;G.flags.uncoupled=1;thing.visible=false;priya.visible=false;decide('coach',-3,0);await say('','Steel screams. Coach A falls behind into the fog. There are fists on its windows.')}
+ else{G.flags.outbreak=1;thing.visible=false;decide('coach',0,2);await say('SECURITY SYSTEM','Seal logged. Estimated seal integrity: adequate.')}
+ recalc();ls[0].c=[1,.7,.35];
+ save(2,3);
+ await use(0,1.3,-29,'Bring the train home','Return to the engine room to finish the journey',3.5);
+ V.speed=V.max;
+ await talk([['RADIO','Sovereign Express, this is Northern Remnant Command. EMERGENCY. The gate at the research facility has reopened from the OTHER side.'],
+  ['RADIO','Our scientists are inside. We need the only pilot who has flown it and returned. Captain Rathore. Your file says you do not remember. Good. Do not try.']]);
+ if(G.flags.mehta)await say('','Rohan Mehta finds you at the door and presses a photo of his daughter into your hand. "In case," he says.');
+ pay(2000,'Sovereign Express contract');G.hp=3;V.auto=false;AU.set('eng',0);
+ message('NORTHERN COMMAND','Report to Facility LANTERN. ₹50,000. There may be nothing left to spend it on.');
+ await card('JOB 2 COMPLETE\n\n"The gate has reopened from the other side."',3);
+ job3(0);
+}
+
+/* ---------- JOB 3: THE DEMON GATE ---------- */
+function carrierHull(b,x,z){const c=[.3,.33,.32];b.box(x,.9,z,4.4,2.4,7,'metal',c);b.box(x,1.1,z-5,2.6,1.6,3,'metal',c);b.box(x,2.1,z-5.6,2.2,.5,1.4,'glass',[1,2,2],.3);for(const s of[-1,1]){b.box(x+s*5,1.9,z+.5,5.6,.3,2.4,'metal',c);b.box(x+s*7.6,1.6,z+.5,.9,.9,3,'metal',[.2,.22,.2]);b.box(x+s*7.6,1.75,z+2.05,.55,.55,.1,'white',[.2,.9,1],1);b.box(x+s*1.6,0,z+1,.4,.9,1,'asphalt',[.4,.4,.4])}b.box(x,3.3,z+2.5,.3,1.8,1.8,'metal',c);b.sign(x+2.23,2.6,z,3.4,.6,'THE CARRIER',Math.PI/2,.4)}
+async function job3(step){
+ title('JOB 3: THE DEMON GATE');
+ if(step>=2){save(3,2);return fourth()}
+ if(step===1){save(3,1);return flight(false)}
+ save(3,0);
+ newScene({den:.014,amb:[.3,.3,.26],sunC:[.35,.32,.2],fog:[.12,.11,.07],top:[.2,.17,.08],ceil:true});
+ const b=new Builder();b.floor(0,0,-6,36,48,'metal',[.55,.57,.52]);
+ wall(b,-17,-6,.5,48,8);wall(b,17,-6,.5,48,8);wall(b,0,17,34,.5,8);wall(b,0,-29,34,.5,8);
+ for(let z=-24;z<14;z+=8)for(const x of[-16.4,16.4]){b.box(x,0,z,.6,8,.8,'metal',[.3,.3,.25]);b.box(x-Math.sign(x)*.35,3,z,.08,1.6,.15,'white',[1,.75,.2],1)}
+ carrierHull(b,0,-9);solid(0,-10,4.6,10);
+ wall(b,-10,3,4,1.2,1,'metal');for(let i=0;i<4;i++)b.box(-11.5+i,1.05,3,.7,.45,.08,'white',[.2,.8,.5],.7);
+ b.sign(0,7,-28.6,12,1.3,'FACILITY LANTERN - GATE 4',0,.6,'#f55');b.sign(-16.6,2.5,6,5,.9,'DO NOT ANSWER THE KNOCKING',Math.PI/2,.2,'#f55');
+ const m=b.build();S.all.push(m);S.objs.push(obj(m,0,0,0,{shadow:false}));
+ const ring=M_(r=>{for(let i=0;i<20;i++){const a=i/20*Math.PI*2;r.box(Math.cos(a)*5.5,Math.sin(a)*5.5-.6,0,1.3,1.2,.7,'alien',i%2?[1,1,1]:[3,.6,2],i%2?0:.5)}});
+ const rg=add(ring,0,4.5,-25,{shadow:false});S.update=dt=>rg.rz+=dt*.2;
+ light(0,4,-23,[.9,.1,.8],4);light(-10,3,3,[.3,.9,.6],1.5);light(5,6,0,[1,.8,.4],2.5);light(-6,6,-14,[1,.8,.4],2);
+ const meera=figure(-8,3,{shirt:[.2,.3,.4],coat:[.85,.85,.8],ry:1.2,h:.93});figure(-12,5,{coat:[.8,.8,.75],ry:2});
+ teleport(0,14,0,.1);unfade();
+ await use(-8,1.4,3,'Talk to Dr. Meera Sen','Find the remaining scientists',3);
+ await talk([['DR. MEERA','Captain. You came. Again.'],['ARJUN','I have never been here.'],['DR. MEERA','You flew Carrier through that ring on the night of the attack. You came back eleven minutes later. Three hours after that, HE came.'],
+  ['DR. MEERA','Two of my people are still inside: Dr. Iyer and Dr. Bose. Their research is the only way to close the gate. It does not obey distance in there.'],
+  ['DR. MEERA','The things inside are not the ones you know. They do not knock. They only move when you are not looking.']]);
+ give('Gate resonator key');
+ const checks=[[7.6,1.8,-6.6,'Inspect right engine','Scorch marks inside the intake, shaped like hands.'],[-7.6,1.8,-6.6,'Inspect left engine','Intake clear. Turbine spins free.'],[0,1.5,-5.3,'Test the rear hatch seals','Hatch seals hold. Manual close takes two seconds.'],[2.3,1.4,-12,'Read the hull serial','Flight hours: 0:11. Pilot: A. RATHORE. Crew returned: 2. Crew departed: 1.']];
+ let F_,n=0;checks.forEach(([x,y,z,l,t])=>spot(x,y,z,l,async it=>{it.on=false;await say('ARJUN',t);n++;objective(n<4?`Walk around and inspect the Carrier: ${n}/4`:'Board the Carrier by the rear hatch')},3.2));
+ objective('Walk around and inspect the Carrier: 0/4');
+ await until(()=>n>=4&&$('dlg').classList.contains('hide'));
+ F_=G.flags;
+ if(F_.outbreak){await say('COMMAND (RADIO)','Coast camp reports nine fevers from the Sovereign. Probably the season. Your advice, Captain?');const q=await choose('','',['Burn-order quarantine on the whole camp','"It was one train. Let them be."']);if(q===0){F_.outbreak=0;decide('coast',-2,0)}else decide('coast',0,1)}
+ else decide('coast',0,0);
+ const dc=await choose('DR. MEERA','"Decontamination is twenty seconds of gate you will not get back. Your call."',['Go through it','Skip it. I feel fine']);
+ F_.decon=dc===0?1:0;if(dc===0){F_.scratch=0;AU.noise(2,2500,.2,'highpass');await say('','The spray stings your wrist far more than it should.')}
+ recalc();
+ if(F_.FAIZ==='in')await say('DR. MEERA','A mechanic walked in from Camp Four asking for you. He is letting us take blood. Lucky you opened that door.');
+ if(F_.KABIR==='in')await say('KABIR','Sir. I will hold the generators. You get more time, and take these flares.');
+ await use(0,1.5,-5.3,'Board the Carrier','Board the Carrier by the rear hatch',3.2);AU.door();
+ save(3,1);
+ await flight(false);
+}
+/* cockpit flight: steer through gate rings and dodge debris */
+async function flight(home){
+ newScene({den:.007,fog:home?[.12,.03,.14]:[.14,.1,.06],top:home?[.18,.02,.22]:[.2,.15,.07],alien:home?1:0,amb:[.35,.3,.3],sunC:[.4,.3,.3],bounds:true});
+ vehicle('air');
+ const ck=add(M_(b=>{b.box(0,.2,-1.6,3.4,.75,.5,'metal',[.2,.22,.22]);for(let i=0;i<12;i++)b.box(-1.1+i*.2,.96,-1.45,.09,.03,.09,'white',i%4?[.2,.9,.8]:[1,.3,.1],.8);b.box(0,2.45,-1.6,3.4,.3,.4,'metal',[.2,.22,.22]);for(const x of[-1.7,-.65,.65,1.7])b.box(x,.9,-1.75,.09,1.6,.09,'metal',[.15,.16,.16]);for(const x of[-1.75,1.75])b.box(x,0,.2,.15,1.2,3.6,'metal',[.2,.22,.22]);b.box(0,0,1.8,3.6,2.8,.15,'metal',[.2,.22,.22]);b.floor(0,0,.2,3.6,3.6,'metal',[.3,.3,.3])}),0,0,0,{shadow:false});
+ const stick=add(M_(b=>{b.box(0,0,0,.08,.45,.08,'metal',[.1,.1,.1]);b.box(0,.45,0,.14,.14,.12,'metal',[.6,.15,.1])}),.35,.75,-1.15,{shadow:false});
+ const ringM=M_(r=>{for(let i=0;i<16;i++){const a=i/16*Math.PI*2;r.box(Math.cos(a)*4,Math.sin(a)*4-.5,0,.9,1,.5,'white',home?[.9,.1,.5]:[.9,.7,.1],.7)}});
+ const rockM=M_(r=>{r.box(0,-1,0,2,2,2,'alien',[.8,.7,.9],0,.6);r.box(.5,.2,.3,1.4,1.6,1.4,'concrete',[.3,.2,.3],0,1.2);r.box(0,0,1.3,.3,.3,.1,'white',[1,.2,.1],1)});
+ light(0,2.3,.3,[.3,.8,.9],.6);const warn=light(0,1.2,-1,[1,.05,.02],0);
+ sit(0,1.7,.1,0);cam.pitch=0;
+ let px=0,py=0,flying=false,t=0,items=[],spawned=0,passed=0,hull=G.flags.hull||4;const TOTAL=14;
+ const star=[];const starM=M_(r=>r.box(0,0,0,.08,.08,2,'white',home?[1,.3,.8]:[1,.85,.4],1));
+ for(let i=0;i<40;i++)star.push(add(starM,(Math.random()-.5)*50,(Math.random()-.5)*30+2,-Math.random()*120,{shadow:false}));
+ S.update=dt=>{
+  const jx=clamp(input.jx+(input.keys.KeyD?1:0)-(input.keys.KeyA?1:0),-1,1),jy=clamp(input.jy+(input.keys.KeyS?1:0)-(input.keys.KeyW?1:0),-1,1);
+  stick.rz=-jx*.35;stick.rx=jy*.35;ck.rz=-jx*.02;warn.i=G.time<V.cooldown?1.5+Math.sin(G.time*14):0;
+  const sp=V.engine?(flying?30:6):0;star.forEach(s=>{s.z+=sp*2*dt;if(s.z>5)s.z-=120});
+  if(AU.ctx){AU.set('eng',V.engine?.08:0);AU.eng.o.frequency.setTargetAtTime(flying?110:60,AU.ctx.currentTime,.3)}
+  if(!flying)return;
+  px=clamp(px+jx*dt*7,-7,7);py=clamp(py-jy*dt*6,-4,5);t-=dt;
+  if(t<=0&&spawned<TOTAL){t=1.5;spawned++;const isRing=spawned%3===0;const wx=(Math.random()-.5)*8,wy=(Math.random()-.5)*4;
+   items.push(add(isRing?ringM:rockM,0,0,-110,{wx:isRing?wx:px+(Math.random()-.5)*2.5,wy:isRing?wy:py+(Math.random()-.5)*2,isRing,shadow:false}))}
+  for(const o of items){o.z+=30*dt;o.x=o.wx-px;o.y=o.wy-py+1.7;if(o.isRing)o.rz+=dt*.5;else o.ry+=dt;
+   if(!o.done&&o.z>-.5){o.done=true;passed++;const d=Math.hypot(o.wx-px,o.wy-py);
+    if(o.isRing){if(d<4){AU.beep();note('Gate node locked')}else{hull--;AU.beep(false);alertMsg('GATE NODE MISSED — HULL '+hull*25+'%')}}
+    else if(d<2){hull--;AU.boom();G.shake=1;V.cooldown=G.time+2;AU.alarm();alertMsg('IMPACT — HULL '+Math.max(0,hull)*25+'%')}
+    if(hull<=0){flying=false;die('The Carrier broke apart between worlds.');return}}
+   if(o.z>6)o.visible=false}
+  items=items.filter(o=>o.visible);S.objs=S.objs.filter(o=>o.visible!==false||!('wx'in o));
+  const inf=$('veh').firstChild;if(inf)inf.textContent=`HULL ${hull*25}% | GATE ${Math.round(passed/TOTAL*100)}% | X ${px.toFixed(1)} Y ${py.toFixed(1)}`;
+ };
+ const sw={};let flares=2+(G.flags.KABIR==='in'?3:0);
+ const mk=(id,label)=>[id,label,b=>{sw[id]=true;b.classList.add('on');AU.beep()}];
+ vehButtons([mk('battery','BATTERY'),mk('fuel','FUEL PUMP'),mk('hyd','HYDRAULICS'),mk('nav','NAV GYRO'),mk('engine','ENGINES'),['flare','FLARE ×'+flares,b=>{if(G.time<V.cooldown+1||!flares){return}b.textContent='FLARE ×'+--flares;V.cooldown=G.time+1;AU.noise(1,1500,.3);items.forEach(o=>{if(!o.isRing&&o.z>-30){o.done=true;o.visible=false}})}]]);
+ unfade();
+ if(!home){
+  await say('ARJUN','My hands know this cockpit. I do not. Battery, fuel, hydraulics, gyro, engines. In that order.');
+  const order=['battery','fuel','hyd','nav','engine'],names=['BATTERY','FUEL PUMP','HYDRAULICS','NAV GYRO','ENGINES'];
+  for(let i=0;i<order.length;i++){
+   objective(`Pre-flight ${i+1}/5: ${names[i]}`);
+   await new Promise(res=>{order.forEach((id,k)=>{V.btn[id].onclick=()=>{if(k===i){sw[id]=1;V.btn[id].classList.add('on');AU.beep();res()}else if(k>i){AU.beep(false);note('Wrong sequence: '+names[i]+' first')}}})})}
+  V.engine=true;AU.boom();
+ }else{V.engine=true;['battery','fuel','hyd','nav','engine'].forEach(id=>V.btn[id].classList.add('on'))}
+ objective('Fly. Stick steers. Pass THROUGH the rings, dodge debris. FLARE clears rocks');
+ await talk([['DR. MEERA',home?'Gate coordinates locked. Come home, Captain.':'Gate open. Ninety seconds. Stay in the rings.']]);
+ flying=true;
+ await until(()=>passed>=TOTAL);flying=false;G.flags.hull=Math.max(2,hull);
+ if(!home){await card('THE FOURTH DIMENSION\n\nThere is no horizon. Something here remembers you.',3);G.flags.hull=4;save(3,2);fourth()}
+}
+</script>
+<script>
+'use strict';
+/* ---------- FOURTH DIMENSION: you choose what to carry out before the gate closes ---------- */
+async function fourth(){
+ const F=G.flags;
+ newScene({den:.019,fog:[.13,.03,.15],top:[.16,.02,.2],amb:[.3,.2,.34],sunC:[.55,.18,.3],sun:[.3,.45,-.8],alien:1});
+ vehicle('walk');
+ const b=new Builder();
+ b.floor(0,0,-22,44,68,'alien',[.9,.85,1]);
+ seed=77;
+ for(let i=0;i<26;i++){const s=i%2?1:-1,x=s*(23+rnd()*14),z=12-rnd()*70,h=8+rnd()*22;b.box(x,0,z,2+rnd()*3,h,2+rnd()*3,'alien',[.5,.4,.6],0,rnd());b.box(x-s*4,h,z,9,1,1.5,'alien',[.6,.4,.7],.05,rnd()*.6)}
+ for(let i=0;i<14;i++)b.box(-14+i*.7,4+i*.9,-30-i*1.1,5,.4,1.6,'concrete',[.35,.2,.4],0,i*.14);
+ for(let i=0;i<10;i++){const x=(i%2?-1:1)*(8+(i%3)*3),z=-4-i*5;wall(b,x,z,1.4,1.4,3+i%4*2,'alien',[.8,.6,.9]);b.box(x,8+i%3*3,z,3,.5,3,'alien',[1,.5,.8],.15,i)}
+ carrierHull(b,0,19);solid(0,20,4.6,10);
+ const m=b.build();S.all.push(m);S.objs.push(obj(m,0,0,0,{shadow:false}));
+ const floatM=M_(r=>{r.box(0,-.8,0,1.6,1.6,1.6,'alien',[1.5,.6,1.2],.25)});
+ const floats=[];for(let i=0;i<14;i++)floats.push(add(floatM,(i%2?-1:1)*(5+i%5*3),6+i%4*2,8-i*4.5,{s:.4+i%3*.5,shadow:false}));
+ const eyeM=M_(r=>{r.box(0,0,0,30,40,4,'white',[.02,0,.03]);for(const s of[-1,1])r.box(s*5,30,2.3,4,.7,.2,'white',[1,.1,.1],1)});add(eyeM,-8,-4,-90,{shadow:false});
+ light(0,3,13,[1,.8,.4],2);light(-12,3,-20,[1,.1,.6],2.5);light(12,3,-34,[.3,.3,1],2.5);light(0,4,-50,[1,.2,.2],3);light(0,2,-54,[1,.7,.2],2);
+ const iyer=figure(-12,-20,{coat:[.85,.85,.8],shirt:[.3,.2,.2],hair:[.6,.6,.6]}),bose=figure(12,-35,{coat:[.85,.85,.8],shirt:[.2,.3,.2],h:.92});
+ const crate=M_(r=>{r.box(0,-.4,0,.8,.6,.6,'metal',[.8,.85,.8]);r.box(0,.2,0,.5,.12,.3,'white',[.3,1,.9],.9)});
+ const reel=M_(r=>{r.box(0,-.4,0,.9,.25,.7,'metal',[.12,.12,.14]);for(const s of[-1,1])r.box(s*.2,-.15,0,.3,.08,.3,'white',[.8,.2,.2],.8)});
+ const heart=M_(r=>{r.box(0,-.2,0,.7,.7,.7,'gold',[1.6,1.3,.6],.8,.78);r.box(0,-1.1,0,1,.8,1,'metal',[.4,.4,.45])});
+ const followers=[];let demons=[],live=false,grace=0,frozen=0,left=75+(F.KABIR==='in'?25:0)-(F.decon?20:0),taken=0,leaving=false;
+ F.got={};F.with=[];
+ const spawn=(x,z)=>{demons.push(demonFig(x,z));AU.tone(1900,1.2,'sine',.08,200)};
+ S.update=dt=>{
+  floats.forEach((f,i)=>{f.y=6+i%4*2+Math.sin(G.time*.5+i)*1.2;f.ry+=dt*.2;f.rx+=dt*.1});
+  followers.forEach((f,i)=>{const dx=cam.x-f.x,dz=cam.z-f.z,d=Math.hypot(dx,dz);if(d>2+i){f.x+=dx/d*dt*4;f.z+=dz/d*dt*4}f.ry=Math.atan2(dx,dz)});
+  const talking=!$('dlg').classList.contains('hide');
+  if(!live||talking)return;grace-=dt;frozen-=dt;left=Math.max(0,left-dt);
+  const info=$('veh').firstChild;if(info)info.textContent=`GATE HOLDING ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`;
+  const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);let close=99;
+  for(const d of demons){const dx=d.x-cam.x,dz=d.z-cam.z,dist=Math.hypot(dx,dz)||1;const seen=(dx*fx+dz*fz)/dist>.45;d.ry=Math.atan2(-dx,-dz);close=Math.min(close,dist);
+   if(frozen>0||seen)continue;
+   if(grace<=0){d.x-=dx/dist*dt*2.4;d.z-=dz/dist*dt*2.4}
+   const i=followers.findIndex(f=>Math.hypot(f.x-d.x,f.z-d.z)<1.1);
+   if(i>=0){const f=followers.splice(i,1)[0];f.visible=false;F.with=F.with.filter(n=>n!==f.who);AU.growl(.4);alertMsg('THE FOOTSTEPS BEHIND YOU HAVE STOPPED',4)}
+   if(dist<1.3&&grace<=0){grace=4;d.x+=dx/dist*16;d.z+=dz/dist*16;hurt(1);if(G.hp>0)alertMsg('IT TOUCHED YOU. KEEP LOOKING AT THEM.')}}
+  G.glitch=clamp((8-close)/10,0,.7);
+  taken+=dt;if(taken>18&&demons.length<4){taken=0;spawn(demons.length%2?15:-15,cam.z-18)}
+ };
+ if(F.tape)vehButtons([['tape','▶ OLD TAPE',b=>{b.disabled=true;frozen=14;AU.radio();note('Ramesh, humming three notes. Everything stops to listen.',5)}]]);else vehButtons([]);
+ teleport(0,12,0,.05);unfade();
+ await say('DR. MEERA (RADIO)','You are through. Sera crates, my two colleagues, whatever they found. You will not have time to be greedy, or careful, about all of it. Board when you choose.');
+ live=true;spawn(3,-30);
+ const got=(k,text)=>{F.got[k]=1;AU.beep();note(text,4)};
+ const item=(mm,x,z,k,label,text)=>{const c=add(mm,x,1.2,z,{shadow:false});spot(x,1.2,z,label,it=>{it.on=false;c.visible=false;got(k,text)},2.6)};
+ item(crate,8,-16,'sera1','Take crate: IYER / SERA 1 of 2','Cold glass. Red labels in Iyer\'s handwriting.');
+ item(crate,-9,-38,'sera2','Take crate: IYER / SERA 2 of 2','The second half. One is no use without the other.');
+ item(reel,0,-46,'reel','Take reel: "WHAT HE CANNOT ANSWER"','A wire recording. Bose has written on it: play it loud.');
+ item(heart,0,-54,'heart','Take LANTERN ASSET (Army reward ₹50,000)','It is warm. For a moment it beats in time with you.');
+ spot(-12,1.4,-20,'Call to Dr. Iyer',async it=>{it.on=false;
+  const trusted=G.h.humanity_score>=0;
+  if(trusted){await talk([['DR. IYER','I remember the sera by heart. Get me home and you do not need the glass.']]);iyer.who='iyer';followers.push(iyer);F.with.push('iyer')}
+  else await talk([['DR. IYER','Sound travels oddly here, Captain. I heard what you did to people who asked you for help. I will take my chances with these.']]);
+ },3);
+ spot(12,1.4,-35,'Call to Dr. Bose',async it=>{it.on=false;await talk([['DR. BOSE','I know how he can be silenced. Check me, if you must.']]);
+  const c=await choose('SCANNER','36.7°C. One pulse. A real shadow. But her voice echoes, as everything here does.',['Bring her','Leave her']);
+  if(c===0){bose.who='bose';followers.push(bose);F.with.push('bose')}else{bose.visible=false;await say('','She does not argue. She only watches you go.')}},3);
+ objective('Recover what you can, then board the Carrier. The gate will not wait');
+ spot(0,1.5,13.5,'Board the Carrier and close up',it=>{it.on=false;leaving=true},4);
+ await until(()=>(leaving||left<=0)&&$('dlg').classList.contains('hide'));
+ live=false;G.glitch=0;
+ if(!leaving){await say('DR. MEERA (RADIO)','The gate is failing! NOW, Captain!');followers.length=0;F.with=F.with.filter(n=>{const f=n==='iyer'?iyer:bose;return Math.hypot(f.x-cam.x,f.z-cam.z)<6})}
+ settle();
+ newSceneHatch();
+}
+async function newSceneHatch(){
+ const need=G.flags.mehta?4:6;
+ newScene({den:.03,fog:[.13,.03,.15],top:[.16,.02,.2],alien:1,amb:[.32,.25,.32],bounds:true});
+ const m=M_(b=>{b.floor(0,0,0,4,8,'metal',[.4,.4,.4]);b.floor(0,-.02,-30,40,52,'alien');b.box(0,2.6,0,4,.2,6,'metal',[.3,.33,.32]);for(const x of[-2,2])b.box(x,0,0,.2,2.6,6,'metal',[.3,.33,.32]);wall(b,0,3,4,.2,2.6,'metal');b.box(1.6,1,-2.8,.3,.4,.2,'white',[1,.2,.1],1)});
+ add(m,0,0,0,{shadow:false});
+ const door=add(M_(b=>b.box(0,0,0,3.8,2.6,.15,'metal',[.35,.38,.36])),0,2.6,-3,{shadow:false});
+ light(0,2.3,0,[1,.6,.3],1.2);light(0,2,-10,[1,.05,.3],3);
+ const ds=[demonFig(-3,-20),demonFig(2,-24),demonFig(0,-30)];
+ if(G.flags.mehta)figure(-1.4,-1.6,{shirt:[.4,.4,.45],ry:2.4});
+ sit(0,1.6,.6,0);cam.pitch=0;unfade();
+ let taps=0,closed=false;
+ vehicle('air');vehButtons([['hatch','SLAM HATCH (tap fast)',()=>{taps++;AU.door();G.shake=.2}]]);
+ if(G.flags.mehta)await say('ROHAN MEHTA','I signed on as hatch crew. You let me ride when I could not pay. Pull with me!');
+ let t0=G.time;
+ objective(`SHUT THE HATCH! Tap the button ${need} times`);alertMsg('HOSTILES APPROACHING',8);AU.alarm();
+ await until(()=>{const k=(G.time-t0)/9;door.y=2.6*(1-Math.min(1,taps/need));ds.forEach((d,i)=>d.z=-20-i*4+k*(17+i*4));if(taps>=need)closed=true;return closed||k>=1});
+ if(!closed){die('They came in while the hatch was still open.');return}
+ AU.boom();G.shake=1;show('veh',false);
+ await say('','The hatch seals. Something outside lays its long hand flat against the metal, and waits.');
+ await card('The Carrier lifts.\nYou count what is in the hold, and who.',3);
+ await homeFlight();
+}
+/* ---------- return and final calculation ---------- */
+async function homeFlight(){
+ await flight(true);
+ const F=G.flags;objective('');F.returned=1;settle();
+ const lines=[['DR. MEERA','We have your signal. Reading your hold now.']];
+ if(F.research==='faiz')lines.push(['DR. MEERA','Your man from route thirteen, the dog bite. His blood never turned. We can build on him.']);
+ if(F.weakness==='tape')lines.push(['DR. MEERA','That old tape and the LANTERN log page... they are the same three notes. Captain, he cannot speak over them.']);
+ await talk(lines);
+ AU.set('stat',.07);G.glitch=.5;alertMsg('SOMETHING IS IN THE GATE WITH YOU',5);
+ const c=await choose('THE MASTER','"Pilot. Leave the door ajar and I will give you back every year, and everyone you lost."',['Transmit everything you carried out','Hear what he is offering']);
+ F.offer=c;decide('offer',c?0:1,c?6:0);
+ if(ending().good)await goodEnding();else await badEnding();
+}
+function finish(title_,lines){
+ G.mode='end';['eng','stat','hum','drone','drone2','wind'].forEach(n=>AU.set(n,0));
+ try{localStorage.removeItem('yw_save')}catch(e){}
+ show('hud',false);unfade();
+ const d=para('');for(const t of lines){const p=para(t);p.style.marginBottom='8px';d.appendChild(p)}
+ screenUI(title_,[['MAIN MENU',mainMenu]],d);$('menu').style.background='#000';
+}
+async function badEnding(){
+ const F=G.flags,why=ending().why;
+ for(const id of Object.keys(V.btn)){const b=V.btn[id];b.classList.remove('on');b.textContent='— DEAD —';b.disabled=true;AU.tone(300,.5,'sawtooth',.12,40);G.shake=.4;G.dark+=.05;await sleep(.6)}
+ V.engine=false;AU.set('eng',0);S.lights.forEach(l=>l.on=false);S.amb=[.1,.05,.08];
+ const face=add(M_(b=>{b.box(0,-7,0,11,15,3,'white',[.015,.01,.012]);for(let i=-5;i<=5;i++)b.box(i*1.05,8+Math.abs(i%2)*2,0,.5,4+Math.abs(i%3),.5,'alien',[.3,.15,.1]);for(const s of[-1,1]){b.box(s*2.3,2.4,1.6,2.4,.5,.1,'white',[1,.75,.05],1);b.box(s*2.3,2.4,1.7,.3,.5,.1,'white',[0,0,0])}for(let i=-9;i<=9;i++)b.box(i*.4,-2.6+(i%2)*.3,1.6,.14,1,.1,'white',[.55,.5,.3],.3)}),0,2,-60,{shadow:false});
+ const eyes=light(0,3,-8,[1,.6,.05],0);AU.growl(.3);G.lockLook=true;
+ const t0=G.time;S.update=()=>{const k=Math.min(1,(G.time-t0)/12);face.z=-60+56.5*k;eyes.i=k*3;cam.yaw*=.95;G.shake=Math.max(G.shake,k*.12)};
+ show('veh',false);await sleep(3);
+ const said={research:'"You came home with your hands full of nothing that can save them."',weakness:'"You did not bring the one thing I cannot bear to hear."',infection:'"You need not have carried me. I was already at your coast, in the fevers."',gate:'"Thank you for holding the door."'};
+ for(const k of why)await say('THE MASTER',said[k]);
+ await say('','Arjun Rathore never came back from the first flight. You are what did.');
+ AU.growl(.5);G.shake=1.5;G.hurt=1;face.z=-2.2;G.glitch=1;await sleep(1.6);
+ finish('YELLOW WORLD',['The Master walks out of the gate onto Earth. He has won.','Humanity lost. Survival was never guaranteed.',...history()]);
+}
+async function goodEnding(){
+ AU.tone(220,4,'sine',.2);AU.tone(277,4,'sine',.16,null,.6);AU.tone(330,4,'sine',.16,null,1.2);G.shake=1.2;
+ await talk([['','You open every channel. The sound fills the gate. For the first time, the Master has no answer.'],['THE MASTER','...wait. Pilot. Wait for me...'],['DR. MEERA','Gate collapsing with him inside! Fly, Arjun. Time is doing something strange. FLY!']]);
+ await card('The flight home takes eleven minutes.',3);
+ AU.set('stat',0);AU.set('eng',0);G.glitch=0;
+ newScene({den:.008,fog:[.66,.76,.86],top:[.25,.5,.85],amb:[.55,.6,.66],sunC:[.9,.85,.72],peace:true});V=null;G.aged=true;
+ const b=new Builder();b.floor(0,0,0,120,120,'tile',[1.1,1.1,1]);seed=9;
+ for(let i=0;i<24;i++){const s=i%2?1:-1;b.box(s*(13+rnd()*18),0,10-rnd()*60,4+rnd()*3,4+rnd()*8,4+rnd()*3,'concrete',[1.4,1.4,1.3])}
+ for(let i=0;i<14;i++){const x=(i%2?-7:7),z=8-i*3;b.box(x,0,z,.3,1.6,.3,'wood');b.box(x,1.6,z,1.8,1.5,1.8,'cloth',[.25,.75,.25])}
+ wall(b,0,-22,5,.8,2.6,'concrete',[1.2,1.2,1.2]);b.sign(0,1.8,-21.55,4.4,.7,'THOSE WHO CHECKED',0,.2,'#222','#ddd');
+ const m=b.build();S.all.push(m);S.objs.push(obj(m));
+ const guard=figure(0,-4,{shirt:[.2,.35,.6],cap:[.15,.25,.5],h:.95});figure(-4,-9,{shirt:[.8,.3,.3],h:.65,ry:1});figure(3,-11,{shirt:[.9,.7,.2],h:.6,ry:-1});
+ S.update=()=>{};teleport(0,8,0);unfade();
+ await say('','The sky is blue. You look at your hands. They are an old man\'s hands.');
+ await use(0,1.4,-4,'Speak to the young guard','Walk to the checkpoint',3);
+ await talk([['GUARD','Grandfather, you are lost. Nobody has needed this checkpoint in twenty years. We keep it for the school visits.'],['ARJUN','Check me.'],['GUARD','(laughing) Check you for what?']]);
+ await use(0,1.5,-21.4,'Read the names','Read the memorial behind the checkpoint',3.5);
+ await say('',G.flags.tape?'RAMESH is carved first. Below it: A. RATHORE, lost in flight. Someone has left fresh flowers. It is not for you to correct them.':'Near the bottom: A. RATHORE, lost in flight. The stone is worn. No one has come to it in a long time.');
+ G.lockLook=false;
+ finish('BLUE SKY',['The Master is trapped. Humanity survived.','You came home decades older. The world no longer needs you.',...history()]);
+}
+</script>
+<script>
+'use strict';
+/* ---------- render ---------- */
+let W=0,H=0,sceneFB,reflFB,shadowFB,stepAcc=0,ambT=5;
+function fbo(w,h,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[p,v]of[[gl.TEXTURE_MAG_FILTER,filter],[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+ const d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);return{f,t,d,w,h}}
+const delFB=b=>{if(b){gl.deleteTexture(b.t);gl.deleteRenderbuffer(b.d);gl.deleteFramebuffer(b.f)}};
+function resize(){
+ const rows={low:200,medium:300,high:430}[CFG.q],asp=innerWidth/innerHeight;
+ const h=Math.min(rows,innerHeight),w=Math.round(h*asp);
+ W=w;H=h;const dpr=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);
+ [sceneFB,reflFB,shadowFB].forEach(delFB);
+ sceneFB=fbo(w,h,gl.NEAREST);reflFB=fbo(w,h,gl.LINEAR);const sm=CFG.q==='high'?1024:512;shadowFB=fbo(sm,sm,gl.NEAREST);
+}
+addEventListener('resize',resize);
+function attribs(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);const s=48;[[0,3,0],[1,3,12],[2,2,24],[3,4,32]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,s,o)})}
+function quadAttr(){for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)}
+const modelOf=o=>{let m=M.T(o.x,o.y,o.z);if(o.ry)m=M.mul(m,M.RY(o.ry));if(o.rz)m=M.mul(m,M.RZ(o.rz));if(o.rx)m=M.mul(m,M.RX(o.rx));if(o.s!==1)m=M.mul(m,M.S(o.s,o.s,o.s));return m};
+function drawList(){
+ const list=[];
+ for(const o of S.objs){
+  if(o.figure){const g=o.figure;if(!g.visible)continue;
+   const tw=g.twitch&&Math.sin(G.time*3+g.x*7)>.86?Math.sin(G.time*47)*.4*g.twitch:0;
+   const root=M.mul(M.mul(M.T(g.x,g.y,g.z),M.RY(g.ry)),M.S(g.h,g.h,g.h));
+   const br=Math.sin(G.time*1.7+g.x)*.012;
+   g.parts.forEach((p,i)=>{let m=M.mul(root,M.T(p.x,p.y+(i?br:0),p.z));if(i===1)m=M.mul(M.mul(m,M.RZ(g.tilt+tw)),M.RY(tw));if(i>1)m=M.mul(m,M.RZ((i===2?-1:1)*(.06+Math.abs(tw)*.5)));list.push({mesh:p.mesh,m,rim:p.rim,skin:p.skin,shadow:true})});
+  }else if(o.visible)list.push({mesh:o.mesh,m:modelOf(o),rim:o.rim,skin:o.skin,shadow:o.shadow});
+ }
+ return list;
+}
+const identity=M.id();
+function drawMeshes(list,water=0){
+ for(const d of list){
+  gl.uniformMatrix4fv(P.u.uM,false,d.m);gl.uniform1f(P.u.uRim,d.rim||0);
+  for(const part of d.mesh){gl.bindTexture(gl.TEXTURE_2D,TEX[part.t]);gl.uniform1f(P.u.uSpec,SPEC[part.t]||.04);gl.uniform1f(P.u.uSkin,d.skin&&part.t==='skin'?1:0);gl.uniform1f(P.u.uWater,water);attribs(part.buf);gl.drawArrays(gl.TRIANGLES,0,part.n)}
+ }
+}
+function view(c){return M.mul(M.mul(M.RX(-c.pitch),M.RY(-c.yaw)),M.T(-c.x,-c.y,-c.z))}
+function sky(c,fb,flip,asp){
+ gl.useProgram(SKY.p);gl.disable(gl.DEPTH_TEST);const u=SKY.u;gl.uniform3fv(u.uFog,S.fog);gl.uniform3fv(u.uTop,S.top);gl.uniform1f(u.uTime,G.time);gl.uniform1f(u.uYaw,c.yaw);gl.uniform1f(u.uPitch,c.pitch);gl.uniform1f(u.uAsp,asp);gl.uniform1f(u.uAlien,S.alien);gl.uniform1f(u.uFlip,flip);quadAttr();gl.drawArrays(gl.TRIANGLES,0,6);gl.enable(gl.DEPTH_TEST);
+}
+function render(){
+ let c=cam;
+ if(G.cctv&&S.cctvView)c=S.cctvView;
+ const sh=G.shake>0?G.shake*.03:0;
+ const ec={x:c.x,y:c.y,z:c.z,yaw:c.yaw+(Math.random()-.5)*sh,pitch:c.pitch+(Math.random()-.5)*sh};
+ const asp=W/H,proj=M.persp(asp<1?1.4:1.15,asp,.08,220),VP=M.mul(proj,view(ec));
+ const list=drawList();
+ const useSh=CFG.shadows&&CFG.q!=='low'&&!S.ceil;
+ const lv=M.look([c.x+S.sun[0]*30,S.sun[1]*30,c.z+S.sun[2]*30],[c.x,0,c.z]),LVP=M.mul(M.ortho(18,1,70),lv);
+ gl.enable(gl.DEPTH_TEST);
+ if(useSh){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB.f);gl.viewport(0,0,shadowFB.w,shadowFB.h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uVP,false,LVP);for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);
+  for(const d of list){if(!d.shadow)continue;gl.uniformMatrix4fv(PS.u.uM,false,d.m);for(const p of d.mesh){gl.bindBuffer(gl.ARRAY_BUFFER,p.buf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.drawArrays(gl.TRIANGLES,0,p.n)}}
+ }
+ /* choose the six most useful lights */
+ const ls=S.lights.filter(l=>l.on&&l.i>0).map(l=>({l,s:Math.hypot(l.x-c.x,l.z-c.z)-l.i*4})).sort((a,b)=>a.s-b.s).slice(0,5).map(o=>o.l);
+ if(G.flash&&!G.cctv)ls.push({x:c.x-Math.sin(c.yaw)*2.5,y:c.y+Math.sin(c.pitch)*2.5,z:c.z-Math.cos(c.yaw)*2.5,c:[1,.95,.75],i:1.6});
+ const LP=new Float32Array(18),LC=new Float32Array(18);ls.forEach((l,i)=>{const f=l.i*(1+Math.sin(G.time*13+i*5)*.025);LP.set([l.x,l.y,l.z],i*3);LC.set([l.c[0]*f,l.c[1]*f,l.c[2]*f],i*3)});
+ const setup=(vp,eye,clip,shadow,w,h)=>{
+  gl.useProgram(P.p);const u=P.u;gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniformMatrix4fv(u.uL,false,LVP);gl.uniform3fv(u.uCam,eye);gl.uniform3fv(u.uSun,S.sun);gl.uniform3fv(u.uSunC,S.sunC);gl.uniform3fv(u.uAmb,S.amb);gl.uniform3fv(u.uFog,S.fog);gl.uniform1f(u.uDen,S.den);gl.uniform1f(u.uTime,G.time);gl.uniform3fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);gl.uniform1f(u.uClip,clip);gl.uniform1f(u.uShadow,shadow?1/shadowFB.w:0);gl.uniform2f(u.uRes,w,h);
+  gl.uniform1i(u.uT,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uRf,2);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shadowFB.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,TEX.white);gl.activeTexture(gl.TEXTURE0);
+ };
+ const refl=CFG.q==='high'&&S.water.length;
+ if(refl){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,reflFB.f);gl.viewport(0,0,W,H);gl.clearColor(...S.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  setup(M.mul(VP,M.S(1,-1,1)),[ec.x,-ec.y,ec.z],.05,false,W,H);drawMeshes(list);
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB.f);gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ sky(ec,sceneFB,1,asp);
+ setup(VP,[ec.x,ec.y,ec.z],-100,useSh,W,H);drawMeshes(list);
+ if(S.water.length){if(refl){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,reflFB.t);gl.activeTexture(gl.TEXTURE0)}
+  drawMeshes(S.water.map(o=>({mesh:o.mesh,m:identity})),refl?2:1)}
+ /* hands, drawn in camera space */
+ if(G.mode==='play'&&!G.cctv&&$('insp').classList.contains('hide')&&S.seated!=='cine'&&S.seated!=='cam'){
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  const inv=M.mul(M.mul(M.T(c.x,c.y,c.z),M.RY(c.yaw)),M.RX(c.pitch));
+  const reach=handT>0?Math.sin((1-handT/.55)*Math.PI):0,bob=Math.sin(walkT*7)*.012;
+  const hands=[];
+  for(const s of[-1,1]){const driving=S.seated==='veh';const r=s>0?reach:0;
+   let m=M.mul(inv,M.T(s*(driving?.2:.3)-r*.18,(driving?-.3:-.36)+bob*s+r*.14,-.55-r*.22));
+   m=M.mul(M.mul(m,M.RY(s*.18)),M.RX(.25-r*.2));if(asp<1)m=M.mul(M.mul(m,M.T(-s*.13,0,0)),M.S(.8,.8,.8));
+   hands.push({mesh:G.aged?oldHand:handMesh,m,skin:1,rim:.2});}
+  setup(VP,[c.x,c.y,c.z],-100,false,W,H);drawMeshes(hands);
+ }
+ /* post */
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.useProgram(POST.p);const u=POST.u;
+ gl.bindTexture(gl.TEXTURE_2D,sceneFB.t);gl.uniform1i(u.uT,0);gl.uniform2f(u.uPx,1/W,1/H);gl.uniform1f(u.uTime,G.time%100);gl.uniform1f(u.uBloom,CFG.bloom&&CFG.q!=='low'?1:0);gl.uniform1f(u.uGrain,CFG.grain?1:0);gl.uniform1f(u.uWarp,CFG.warp?1:0);gl.uniform1f(u.uHurt,G.hurt);gl.uniform1f(u.uGlitch,CFG.warp?G.glitch:G.glitch*.3);gl.uniform1f(u.uCctv,G.cctv?1:0);gl.uniform1f(u.uDark,G.dark);quadAttr();gl.drawArrays(gl.TRIANGLES,0,6);
+}
+const handMesh=mesh(b=>{b.box(0,-.05,.22,.1,.09,.36,'cloth',[.24,.27,.16]);b.box(0,-.04,-.01,.085,.055,.1,'skin');for(let i=0;i<4;i++)b.box(-.032+i*.021,-.025,-.09,.017,.022,.07,'skin');b.box(.05,-.035,-.02,.025,.025,.07,'skin',WHITE,0,-.5)});
+
+const oldHand=mesh(b=>{b.box(0,-.05,.22,.1,.09,.36,'cloth',[.35,.35,.4]);b.box(0,-.04,-.01,.075,.045,.1,'skin',[.8,.78,.76]);for(let i=0;i<4;i++)b.box(-.032+i*.021,-.025,-.09,.012,.016,.075,'skin',[.75,.72,.7])});
+/* ---------- update ---------- */
+function move(dt){
+ if(S.seated||!$('dlg').classList.contains('hide')||!$('insp').classList.contains('hide'))return;
+ const k=input.keys;let mx=input.jx+(k.KeyD?1:0)-(k.KeyA?1:0),mz=input.jy+(k.KeyS?1:0)-(k.KeyW?1:0);
+ if(k.ArrowLeft)cam.yaw+=dt*2;if(k.ArrowRight)cam.yaw-=dt*2;if(k.ArrowUp)mz-=1;if(k.ArrowDown)mz+=1;
+ const l=Math.hypot(mx,mz);if(l<.08)return;if(l>1){mx/=l;mz/=l}
+ const run=input.run||k.ShiftLeft||k.ShiftRight,sp=(run?5.4:3)*dt,si=Math.sin(cam.yaw),co=Math.cos(cam.yaw);
+ const dx=(mx*co+mz*si)*sp,dz=(-mx*si+mz*co)*sp,rad=.3;
+ const hit=(x,z)=>S.cols.some(c=>c.on&&x>c.x0-rad&&x<c.x1+rad&&z>c.z0-rad&&z<c.z1+rad);
+ const stuck=hit(cam.x,cam.z);
+ if(stuck||!hit(cam.x+dx,cam.z))cam.x+=dx;if(stuck||!hit(cam.x,cam.z+dz))cam.z+=dz;
+ cam.x=clamp(cam.x,-21,21);cam.z=clamp(cam.z,-55,30);
+ walkT+=dt*(run?1.6:1);stepAcc+=sp;cam.y=1.65+Math.sin(walkT*9)*.03;
+ if(stepAcc>(run?1.7:1.3)){stepAcc=0;AU.step()}
+}
+function update(dt){
+ G.time+=dt;
+ move(dt);updateVehicle(dt);if(S.update&&G.mode==='play')S.update(dt);
+ G.shake=Math.max(0,G.shake-dt*1.6);G.hurt=Math.max(0,G.hurt-dt*.7);handT=Math.max(0,handT-dt);
+ if(noteT>0&&(noteT-=dt)<=0)show('note',false);if(alertT>0&&(alertT-=dt)<=0)show('alert',false);
+ /* ambience */
+ const indoor=S.ceil||S.road||S.peace;AU.set('wind',(indoor?.03:.09)*(1+Math.sin(G.time*.4)*.5));AU.set('drone',S.alien?.14:.06);AU.set('drone2',S.alien?.08:.015);AU.set('hum',S.alien?.012+Math.sin(G.time*.7)*.008:0);
+ if(AU.ctx){AU.wind.f.frequency.value=300+Math.sin(G.time*.23)*130;AU.hum.o.frequency.value=220+Math.sin(G.time*1.3)*60}
+ if((ambT-=dt)<=0&&!S.peace){ambT=9+Math.random()*14;if(S.alien)AU.tone(1400,3,'sine',.05,90);else AU.growl(.05)}
+ for(let i=waiters.length-1;i>=0;i--){const w=waiters[i];if(w&&w.pred()){const k=waiters.indexOf(w);if(k>=0){waiters.splice(k,1);w.res()}}}
+}
+function hud(){
+ nearIt=findNear();$('prompt').textContent=nearIt?(touchUI?'USE: ':'[E] ')+nearIt.label:'';
+ $('stat').textContent=`₹${G.money}  ${'♥'.repeat(Math.max(0,G.hp))}`;
+ const free=!S.seated&&$('insp').classList.contains('hide')&&$('dlg').classList.contains('hide');
+ show('joy',(touchUI&&free)||(S.seated==='veh'&&V&&V.kind==='air'&&V.engine&&touchUI&&$('dlg').classList.contains('hide')));
+ show('act',free);show('dot',free);
+ const m=$('mark');
+ if(S.mark&&free){const[x,y,z]=S.mark,dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz);let a=Math.atan2(-dx,-dz)-cam.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));
+  if(d<1.8){m.classList.add('hide')}else{m.classList.remove('hide');const px=clamp(50-Math.tan(clamp(a,-1.2,1.2))*30,8,92);m.style.left=(Math.abs(a)>1.2?(a>0?8:92):px)+'%';m.style.top='38%';m.textContent=(Math.abs(a)>1.2?(a>0?'◀ ':'▶ '):'◆ ')+Math.round(d)+' m'}}
+ else m.classList.add('hide');
+}
+let last=performance.now(),slow=0;
+function frame(now){
+ requestAnimationFrame(frame);
+ const raw=(now-last)/1000;last=now;const dt=Math.min(raw,.05);
+ if(!S)return;
+ if(!G.paused&&(G.mode==='play'||G.mode==='menu'))for(let i=0;i<G.speed;i++){if(G.mode==='play')update(dt);else{G.time+=dt;cam.yaw=Math.sin(G.time*.08)*.3}}
+ render();if(G.mode==='play')hud();
+ /* drop quality once if the device cannot keep up */
+ if(G.mode==='play'&&!G.paused&&raw<.5){slow=raw>.045?slow+raw:Math.max(0,slow-raw);if(slow>5&&CFG.q!=='low'){slow=0;CFG.q=CFG.q==='high'?'medium':'low';resize();note('Graphics lowered to '+CFG.q.toUpperCase()+' for a steadier frame rate')}}
+}
+/* backdrop for the main menu */
+function menuScene(){
+ newScene({den:.025});
+ const m=M_(b=>{b.floor(0,0,0,200,200,'asphalt');ruins(b,-45,-8,-80,0,26,11);ruins(b,8,45,-80,0,26,29);wreck(b,-3,-10,.6);tank(b,4,-18,-.5);lamp(b,6,-6,true)});
+ add(m,0,0,0);const f=monsterFig(1,-42);f.h=5;light(6,3.8,-6,[1,.7,.25],2);
+ cam.x=0;cam.y=2.4;cam.z=4;cam.yaw=0;cam.pitch=.06;
+}
+resize();menuScene();mainMenu();
+const _main=mainMenu;
+mainMenu=function(){$('menu').style.background='';if(AU.ctx)['eng','stat','hum','drone','drone2','wind'].forEach(n=>AU.set(n,0));waiters=[];advanceFn=null;V=null;G.flash=false;G.hurt=0;menuScene();_main()};
+requestAnimationFrame(frame);
+window.YW={G,cam,CFG,input,get S(){return S},get V(){return V},get waiters(){return waiters},interact,startChapter,togglePhone};
+</script>
+</body>
+</html>
